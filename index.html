@@ -1,0 +1,1719 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>AHP Auditor</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: barra lateral com as etapas do método + uma etapa por tela; a escala bipolar de Saaty é a assinatura visual */
+:root{
+  --bg:#EBEFF0; --surface:#FFFFFF; --raised:#F5F8F8; --ink:#14212A; --muted:#5A6A73; --line:#D3DCDF;
+  --accent:#1D5C8A; --accent-soft:#DCE8F2; --on-accent:#FFFFFF; --ochre:#8F6210; --ochre-soft:#F3E7CF;
+  --ok:#2B7A4B; --warn:#9C6800; --crit:#BB3A2B;
+  --f-display:'Archivo',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --f-body:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --f-mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0D1519; --surface:#142028; --raised:#18262F; --ink:#E3EBEE; --muted:#93A5AD; --line:#26363F;
+    --accent:#72B2E2; --accent-soft:#1A3346; --on-accent:#0D1519; --ochre:#D9A548; --ochre-soft:#33290F;
+    --ok:#5CC08A; --warn:#E3B24A; --crit:#F07462; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0D1519; --surface:#142028; --raised:#18262F; --ink:#E3EBEE; --muted:#93A5AD; --line:#26363F;
+  --accent:#72B2E2; --accent-soft:#1A3346; --on-accent:#0D1519; --ochre:#D9A548; --ochre-soft:#33290F;
+  --ok:#5CC08A; --warn:#E3B24A; --crit:#F07462; color-scheme:dark;
+}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 var(--f-body)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+*{box-sizing:border-box}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0}
+h2{font-weight:800;font-size:1.5rem;letter-spacing:-.01em;line-height:1.15}
+h3{font-weight:600;font-size:1rem}
+p{margin:0}
+.app{max-width:1240px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:18px 80px;display:flex;flex-direction:column;gap:18px}
+.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.mark{display:grid;grid-template-columns:repeat(9,4px);gap:2px;align-items:end;height:26px}
+.mark i{display:block;width:4px;border-radius:1px;background:var(--accent)}
+.brand h1{font-weight:800;font-size:1.35rem;letter-spacing:-.01em}
+.brand .proj{font-size:.82rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:46ch}
+.status{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.shell{display:grid;grid-template-columns:212px minmax(0,1fr);gap:24px;align-items:start}
+@media (max-width:900px){.shell{grid-template-columns:minmax(0,1fr)}}
+.nav{position:sticky;top:calc(env(safe-area-inset-top,0px) + 14px);display:flex;flex-direction:column;gap:2px}
+.nav a{display:grid;grid-template-columns:1.6em 1fr auto;gap:8px;align-items:center;padding:8px 10px;border-radius:7px;color:var(--ink);text-decoration:none;font-size:.9rem;font-weight:500}
+.nav a .n{font-family:var(--f-mono);font-size:.74rem;color:var(--muted)}
+.nav a:hover{background:var(--raised)}
+.nav a[aria-current=page]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.nav a[aria-current=page] .n{color:var(--accent)}
+.nav .sep{height:1px;background:var(--line);margin:8px 10px}
+.dot{width:8px;height:8px;border-radius:50%;background:transparent}
+.dot.ok{background:var(--ok)} .dot.crit{background:var(--crit)} .dot.warn{background:var(--warn)}
+@media (max-width:900px){
+  .nav{position:static;flex-direction:row;overflow-x:auto;gap:4px;padding-bottom:4px;scrollbar-width:thin}
+  .nav a{grid-template-columns:auto auto auto;white-space:nowrap;padding:7px 11px}
+  .nav .sep{display:none}
+}
+.view{display:flex;flex-direction:column;gap:18px;min-width:0}
+.vhead{display:flex;flex-direction:column;gap:6px;padding-block:4px 2px}
+.eyebrow{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:600}
+.lede{color:var(--muted);max-width:70ch}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.card.soft{background:var(--raised)}
+.grid2{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px;align-items:start}
+.grid2.even{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+@media (max-width:1050px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.row.between{justify-content:space-between}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.field label,.k{font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
+select,input[type=text],input[type=number],textarea{font:inherit;font-size:.9rem;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:7px 9px;min-width:0;max-width:100%}
+input[type=number]{width:6.5em}
+textarea{font-family:var(--f-mono);font-size:.78rem;width:100%;min-height:220px;background:var(--raised);resize:vertical;line-height:1.5;padding:12px}
+.btn{font:inherit;font-weight:600;font-size:.85rem;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:7px;padding:8px 14px;cursor:pointer;line-height:1.2}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.danger{color:var(--crit)}
+.btn.sm{padding:5px 10px;font-size:.79rem}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.note{font-size:.85rem;color:var(--muted);max-width:76ch}
+.formula{font-family:var(--f-mono);font-size:.82rem;color:var(--muted);overflow-wrap:anywhere}
+.scroll{overflow-x:auto;min-width:0}
+table.m{border-collapse:collapse;font-family:var(--f-mono);font-variant-numeric:tabular-nums;font-size:.8rem}
+table.m th,table.m td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+table.m th{font-family:var(--f-body);font-weight:600;color:var(--muted);font-size:.74rem}
+table.m th.rl,table.m td.rl{text-align:left;font-family:var(--f-body);color:var(--ink);font-weight:500;font-size:.82rem}
+table.m td.diag{color:var(--muted)}
+table.m td .dec{display:block;font-size:.68rem;color:var(--muted)}
+table.m tr.sum td{border-top:2px solid var(--ink);border-bottom:none;font-weight:500}
+table.m .sel{background:var(--accent-soft)}
+table.jm td{padding:4px 5px}
+table.jm select{font-family:var(--f-mono);font-size:.86rem;width:4.7em;padding:6px 4px;text-align:center;cursor:pointer}
+table.jm select.dom-i{border-color:var(--accent);color:var(--accent);font-weight:600;background:var(--accent-soft)}
+table.jm select.dom-j{border-color:var(--ochre);color:var(--ochre);font-weight:600;background:var(--ochre-soft)}
+table.jm td.worst select{outline:2px solid var(--crit);outline-offset:1px}
+table.jm td.lower{color:var(--muted);font-size:.8rem}
+table.jm th .nm{display:block;font-weight:400;max-width:7.5em;overflow:hidden;text-overflow:ellipsis}
+.ok-t{color:var(--ok)} .crit-t{color:var(--crit)} .warn-t{color:var(--warn)}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 11px;border-radius:999px;font-size:.78rem;font-weight:600;white-space:nowrap}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.crit{background:color-mix(in srgb,var(--crit) 15%,transparent);color:var(--crit)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.pill.neutral{background:var(--accent-soft);color:var(--accent)}
+.pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.pill.plain::before{display:none}
+.bars{display:flex;flex-direction:column;gap:8px}
+.bar{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 4.4em;gap:10px;align-items:center;font-size:.86rem}
+.bar .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar .track{position:relative;height:14px;background:color-mix(in srgb,var(--accent) 10%,transparent);border-radius:4px}
+.bar .fill{position:absolute;inset:0 auto 0 0;background:var(--accent);border-radius:4px}
+.bar .ci{position:absolute;top:50%;height:2px;background:var(--ink);transform:translateY(-50%)}
+.bar .val{font-family:var(--f-mono);font-variant-numeric:tabular-nums;text-align:right;font-size:.82rem}
+.gauge{display:flex;flex-direction:column;gap:6px}
+.gauge .g-track{position:relative;height:12px;border-radius:6px;background:linear-gradient(90deg,color-mix(in srgb,var(--ok) 35%,transparent) 0 var(--lim),color-mix(in srgb,var(--crit) 30%,transparent) var(--lim) 100%)}
+.gauge .g-mark{position:absolute;top:-5px;width:4px;height:22px;border-radius:2px;background:var(--ink);transform:translateX(-50%)}
+.gauge .g-lim{position:absolute;top:-3px;bottom:-3px;width:0;border-left:2px dashed var(--ink);opacity:.5}
+.gauge .g-cap{display:flex;justify-content:space-between;font-size:.74rem;color:var(--muted);font-family:var(--f-mono)}
+.readouts{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+.readout{border:1px solid var(--line);border-radius:9px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0;background:var(--surface)}
+.readout .v{font-family:var(--f-mono);font-variant-numeric:tabular-nums;font-size:1.3rem;font-weight:500}
+.readout .s{font-size:.74rem;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:inherit;font-size:.83rem;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:5px 13px;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+.chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.alert{font-size:.86rem;padding:10px 14px;border-radius:8px;background:color-mix(in srgb,var(--warn) 13%,transparent)}
+.alert.crit{background:color-mix(in srgb,var(--crit) 12%,transparent)}
+.alert.ok{background:color-mix(in srgb,var(--ok) 12%,transparent)}
+.alert.info{background:var(--accent-soft)}
+.jread{font-size:.9rem;padding:10px 14px;border-radius:8px;background:var(--accent-soft)}
+.legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px 14px;font-size:.82rem}
+.legend div{display:flex;gap:8px;align-items:baseline}
+.legend b{font-family:var(--f-mono);min-width:3.4em;font-weight:600}
+.scale{display:grid;grid-template-columns:repeat(17,minmax(0,1fr));gap:2px;font-family:var(--f-mono);font-size:.72rem;text-align:center}
+.scale span{padding:5px 0;border-radius:3px}
+.scale span.l{background:color-mix(in srgb,var(--accent) var(--a),transparent)}
+.scale span.r{background:color-mix(in srgb,var(--ochre) var(--a),transparent)}
+.scale span.mid{background:var(--ink);color:var(--surface);font-weight:600}
+.scale-cap{display:flex;justify-content:space-between;font-size:.7rem;color:var(--muted);letter-spacing:.04em;text-transform:uppercase;gap:8px;margin-top:4px}
+.crit-list{display:flex;flex-direction:column;gap:8px}
+.crit-row{display:grid;grid-template-columns:2.4em minmax(0,1fr) 9.5em 11em;gap:8px;align-items:center}
+.crit-row .ix{font-family:var(--f-mono);font-size:.8rem;color:var(--muted)}
+@media (max-width:640px){.crit-row{grid-template-columns:2.4em minmax(0,1fr) minmax(0,1fr)}.crit-row .nm{grid-column:2 / 4}.crit-row .d{grid-column:2}}
+.cls-row{display:grid;grid-template-columns:2.4em minmax(0,1fr) 7em 7em auto;gap:8px;align-items:center}
+@media (max-width:640px){.cls-row{grid-template-columns:2.4em minmax(0,1fr) minmax(0,1fr)}.cls-row .nm{grid-column:2 / 4}.cls-row .rm{grid-column:3}}
+.dirhelp{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px}
+.dirhelp div{border:1px solid var(--line);border-radius:9px;padding:12px 14px;font-size:.85rem;display:flex;flex-direction:column;gap:3px;background:var(--raised)}
+details.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;min-width:0}
+details.panel>summary{list-style:none;cursor:pointer;padding:16px 20px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center}
+details.panel>summary::-webkit-details-marker{display:none}
+details.panel>summary .step{font-family:var(--f-mono);font-size:.78rem;color:var(--accent);border:1px solid var(--accent);border-radius:5px;padding:0 7px;line-height:1.6}
+details.panel>summary h3{font-size:1rem}
+details.panel>summary .peek{font-family:var(--f-mono);font-size:.8rem;color:var(--muted);text-align:right}
+details.panel>summary::after{content:"";grid-column:3;display:none}
+details.panel .body{padding:0 20px 20px;display:flex;flex-direction:column;gap:12px}
+details.panel[open]>summary{border-bottom:1px solid var(--line);margin-bottom:14px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.tab{font:inherit;font-size:.8rem;font-weight:600;border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:7px;padding:6px 12px;cursor:pointer}
+.tab[aria-selected=true]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.hist{display:flex;flex-direction:column;gap:6px;font-size:.82rem;max-height:300px;overflow:auto}
+.hist div{display:grid;grid-template-columns:6.5em minmax(0,1fr) auto;gap:10px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.hist .t,.hist .c{font-family:var(--f-mono);color:var(--muted);font-size:.75rem}
+.projects{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.pcard{border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px;background:var(--surface)}
+.pcard.cur{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.pcard h3{font-size:1.02rem;overflow-wrap:anywhere}
+.pcard .meta{font-size:.78rem;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 12px}
+.figure{background:#FFFFFF;border:1px solid var(--line);border-radius:8px;padding:10px;overflow-x:auto}
+.figure svg{display:block;max-width:100%;height:auto}
+.progress{height:6px;border-radius:3px;background:var(--accent-soft);overflow:hidden}
+.progress i{display:block;height:100%;background:var(--accent);width:0}
+.banner{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 16px;border-radius:10px;background:var(--ochre-soft);font-size:.88rem}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--surface);padding:9px 16px;border-radius:7px;font-size:.85rem;font-weight:600;z-index:20;max-width:calc(100% - 32px)}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;font-size:.86rem}
+.kv dt{color:var(--muted)} .kv dd{margin:0;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+footer{font-size:.78rem;color:var(--muted);max-width:90ch}
+@media (prefers-reduced-motion: reduce){*{transition:none!important}}
+</style>
+
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <div class="mark" aria-hidden="true"><i style="height:26px"></i><i style="height:20px"></i><i style="height:14px"></i><i style="height:9px"></i><i style="height:6px;background:var(--ink)"></i><i style="height:9px;background:var(--ochre)"></i><i style="height:14px;background:var(--ochre)"></i><i style="height:20px;background:var(--ochre)"></i><i style="height:26px;background:var(--ochre)"></i></div>
+      <div style="min-width:0"><h1>AHP Auditor</h1><div class="proj" id="top-proj"></div></div>
+    </div>
+    <div class="status"><span id="top-cr"></span><span id="top-save" class="pill plain neutral">Salvo neste navegador</span></div>
+  </header>
+  <div id="q-banner" hidden></div>
+  <div class="shell">
+    <nav class="nav" id="nav" aria-label="Etapas">
+      <a href="#projeto"><span class="n">00</span><span>Projetos</span><span class="dot"></span></a>
+      <div class="sep"></div>
+      <a href="#variaveis"><span class="n">01</span><span>Variáveis</span><span class="dot" data-d="sel"></span></a>
+      <a href="#criterios"><span class="n">02</span><span>Critérios</span><span class="dot" data-d="crit"></span></a>
+      <a href="#julgamentos"><span class="n">03</span><span>Julgamentos</span><span class="dot" data-d="cr"></span></a>
+      <a href="#classes"><span class="n">04</span><span>Classes</span><span class="dot" data-d="cls"></span></a>
+      <a href="#resultados"><span class="n">05</span><span>Resultados</span><span class="dot" data-d="cr"></span></a>
+      <a href="#incerteza"><span class="n">06</span><span>Incerteza</span><span class="dot" data-d="mc"></span></a>
+      <a href="#validacao"><span class="n">07</span><span>Validação</span><span class="dot" data-d="val"></span></a>
+      <a href="#exportar"><span class="n">08</span><span>Exportar</span><span class="dot"></span></a>
+      <div class="sep"></div>
+      <a href="#especialistas"><span class="n">··</span><span>Especialistas</span><span class="dot" data-d="exp"></span></a>
+      <a href="#testes"><span class="n">··</span><span>Testes</span><span class="dot" data-d="tests"></span></a>
+    </nav>
+    <main id="main">
+
+<!-- PROJETOS -->
+<section class="view" data-view="projeto" hidden>
+  <div class="vhead"><span class="eyebrow">Projetos</span><h2>Seus projetos AHP</h2><p class="lede">Cada projeto guarda critérios, julgamentos, classes, especialistas, histórico e resultados. Use um projeto por modelo ou cenário da dissertação.</p></div>
+  <div class="card">
+    <div class="row between"><div class="field" style="flex:1 1 260px"><label for="p-name">Nome do projeto aberto</label><input type="text" id="p-name"></div>
+      <div class="field"><label for="p-author">Autor (relatórios)</label><input type="text" id="p-author" placeholder="Seu nome"></div></div>
+    <p class="note" id="p-store"></p>
+  </div>
+  <div class="row"><button class="btn primary" id="p-new" type="button">Novo projeto</button><button class="btn" id="p-example" type="button">Novo projeto de exemplo</button><button class="btn" id="p-dup" type="button">Duplicar o projeto aberto</button></div>
+  <div class="projects" id="p-list"></div>
+  <div class="card soft">
+    <h3>Abrir um relatório JSON</h3>
+    <p class="note">Restaura um projeto exportado antes (inclusive da primeira versão do app) como um novo projeto.</p>
+    <textarea id="imp" style="min-height:90px" placeholder='{"meta": {"app": "AHP Auditor", ...}}' aria-label="JSON para importar"></textarea>
+    <div class="row"><input type="file" id="imp-file" accept=".json,application/json"><button class="btn" id="btn-imp" type="button">Importar como novo projeto</button><span class="note" id="imp-msg"></span></div>
+  </div>
+</section>
+
+<!-- VARIÁVEIS -->
+<section class="view" data-view="variaveis" hidden>
+  <div class="vhead"><span class="eyebrow">Etapa 1</span><h2>Seleção de variáveis</h2><p class="lede">Antes de ponderar, elimine a redundância entre as variáveis candidatas. O app calcula a correlação de Spearman e o fator de inflação da variância (VIF) e aplica a seleção iterativa de Naimi et al. (2014), registrando cada decisão.</p></div>
+  <div class="card">
+    <h3>Pontos amostrados</h3>
+    <p class="note">No QGIS, gere pontos aleatórios na área de estudo (ex.: 500 a 2000) e extraia o valor de <strong>todas</strong> as variáveis candidatas nos mesmos pontos (“Amostrar valores raster”). Exporte a tabela de atributos como CSV: uma coluna por variável, uma linha por ponto. Use os valores originais, antes da fuzzificação. Linhas com valor ausente são descartadas, como no <code>na.omit</code> do R.</p>
+    <textarea id="s-in" style="min-height:120px" placeholder="HAND;Declividade;Altitude;TWI;Precipitacao&#10;3,2;1,8;12;9,1;1450&#10;..." aria-label="Tabela de pontos"></textarea>
+    <div class="row"><input type="file" id="s-file" accept=".csv,.txt,text/csv,text/plain"><button class="btn" id="s-demo" type="button">Carregar dados de demonstração</button><span class="note" id="s-read"></span></div>
+  </div>
+  <div class="card" id="s-cols-card" hidden>
+    <div class="row between"><h3>Variáveis candidatas</h3><span class="note" id="s-n"></span></div>
+    <p class="note">Desmarque colunas que não são variáveis (ID, coordenadas). Marque “Manter” só quando houver justificativa teórica forte para a variável ficar no modelo; o procedimento então remove o outro membro do par correlacionado.</p>
+    <div class="scroll" id="s-cols"></div>
+    <div class="row">
+      <div class="field"><label for="s-thr">Limiar de |ρ| de Spearman</label><select id="s-thr"><option value="0.5">0,5 (rigoroso)</option><option value="0.6">0,6</option><option value="0.7" selected>0,7 (Dormann et al., 2013)</option><option value="0.8">0,8 (tolerante)</option></select></div>
+      <div class="field"><label for="s-vif">Limiar de VIF</label><select id="s-vif"><option value="2.5">2,5 (muito rigoroso)</option><option value="3">3</option><option value="5" selected>5 (usual em geociências)</option><option value="10">10 (clássico, tolerante)</option></select></div>
+      <button class="btn primary" id="s-run" type="button">Executar análise</button>
+    </div>
+    <div id="s-msg"></div>
+  </div>
+  <div id="s-out" style="display:flex;flex-direction:column;gap:18px"></div>
+</section>
+
+<!-- CRITÉRIOS -->
+<section class="view" data-view="criterios" hidden>
+  <div class="vhead"><span class="eyebrow">Etapa 2</span><h2>Critérios e especialistas</h2><p class="lede">Defina as variáveis que entram no modelo, como cada raster age sobre o fenômeno e quem fará os julgamentos.</p></div>
+  <div class="card">
+    <div class="row between"><h3>Critérios</h3>
+      <div class="row"><button class="btn sm" id="n-minus" type="button" aria-label="Remover último critério">−</button><span id="n-val" style="font-family:var(--f-mono);font-size:1.15rem;min-width:1.6em;text-align:center">5</span><button class="btn sm" id="n-plus" type="button" aria-label="Adicionar critério">+</button><span class="note">de 3 a 15</span></div></div>
+    <div id="n-warn"></div>
+    <div class="crit-list" id="crit-list"></div>
+  </div>
+  <div class="dirhelp">
+    <div><strong>Benefício</strong><span>Quanto <em>maior</em> o valor do raster, <em>maior</em> a suscetibilidade. Ex.: precipitação, densidade de drenagem.</span></div>
+    <div><strong>Custo</strong><span>Quanto <em>maior</em> o valor do raster, <em>menor</em> a suscetibilidade. Ex.: HAND, declividade, distância à drenagem.</span></div>
+    <div><strong>Rasters fuzzificados</strong><span>A função de pertinência já define a direção (“large” para benefício, “small” para custo). Escolha <em>Fuzzy 0–1 / já na direção certa</em> para o app não inverter de novo. Não use classes ponderadas num critério fuzzy.</span></div>
+  </div>
+  <div class="card">
+    <h3>Especialistas</h3>
+    <div class="chips" id="exp-chips"></div>
+    <div class="row" id="exp-edit"></div>
+    <div class="row" id="exp-group"></div>
+    <div id="exp-crs"></div>
+  </div>
+</section>
+
+<!-- JULGAMENTOS -->
+<section class="view" data-view="julgamentos" hidden>
+  <div class="vhead"><span class="eyebrow">Etapa 3</span><h2>Julgamentos pareados</h2><p class="lede">Em cada célula, o critério da <strong>linha</strong> é X vezes mais importante que o da <strong>coluna</strong>. Use 2 a 9 quando a linha domina e 1/2 a 1/9 quando a coluna domina. A diagonal é 1 e o triângulo inferior recebe os recíprocos.</p></div>
+  <div class="row"><span class="k">Matriz de</span><div class="chips" id="j-experts"></div></div>
+  <div class="grid2">
+    <div class="card">
+      <div><div class="scale" id="scalebar" aria-hidden="true"></div><div class="scale-cap"><span>Linha domina</span><span>Igual</span><span>Coluna domina</span></div></div>
+      <div class="scroll" id="j-matrix"></div>
+      <div class="jread" id="j-read">Escolha um valor em qualquer célula para ver a leitura do julgamento.</div>
+      <div class="legend">
+        <div><b>1</b><span>igual importância</span></div><div><b>3</b><span>moderada</span></div><div><b>5</b><span>forte</span></div>
+        <div><b>7</b><span>muito forte</span></div><div><b>9</b><span>extrema</span></div><div><b>2 4 6 8</b><span>intermediários</span></div>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:18px;min-width:0">
+      <div class="card"><h3>Pesos desta matriz</h3><div class="bars" id="j-bars"></div></div>
+      <div class="card"><h3>Consistência</h3><div id="j-gauge"></div><div id="j-trans"></div></div>
+      <div class="card" id="j-sug"></div>
+    </div>
+  </div>
+</section>
+
+<!-- CLASSES -->
+<section class="view" data-view="classes" hidden>
+  <div class="vhead"><span class="eyebrow">Etapa 4</span><h2>Classes dentro de cada critério</h2><p class="lede">Pese também as classes de cada raster (ex.: declividade 0–3%, 3–8%…) com a mesma escala de Saaty. O peso global de cada classe é o peso do critério multiplicado pelo peso local da classe.</p></div>
+  <div class="row"><span class="k">Critério</span><div class="chips" id="c-crit"></div></div>
+  <div id="c-body"></div>
+  <div class="card"><h3>Pesos globais de todas as classes</h3><div class="scroll" id="c-global"></div><p class="note">A tabela de reclassificação para o QGIS está em Exportar → Reclassificação.</p></div>
+</section>
+
+<!-- RESULTADOS -->
+<section class="view" data-view="resultados" hidden>
+  <div class="vhead"><span class="eyebrow">Etapa 5</span><h2>Resultados e auditoria</h2><p class="lede">Cada etapa do cálculo, de Saaty (1980) à razão de consistência. Abra um painel para conferir os números célula a célula.</p></div>
+  <div class="row"><div class="field"><label for="sel-view">Matriz analisada</label><select id="sel-view"></select></div>
+    <div class="field"><label for="sel-method">Método de pesos</label><select id="sel-method"><option value="ev">Autovetor principal (padrão)</option><option value="ari">Média aritmética de N</option><option value="geo">Média geométrica (RGMM)</option></select></div>
+    <div class="field"><label for="sel-ri">Tabela RI</label><select id="sel-ri"><option value="saaty">Saaty (clássica)</option><option value="al">Alonso &amp; Lamata (2006)</option></select></div></div>
+  <div class="grid2 even">
+    <div class="card"><h3>Pesos finais do modelo</h3><p class="note" id="r-src"></p><div class="bars" id="r-bars"></div></div>
+    <div class="card"><h3>Consistência da matriz analisada</h3><div id="r-gauge"></div><div class="readouts" id="r-read"></div><div id="r-trans"></div></div>
+  </div>
+  <div id="r-panels" style="display:flex;flex-direction:column;gap:10px"></div>
+  <div class="card"><h3>Histórico de julgamentos</h3><div class="hist" id="hist"></div></div>
+</section>
+
+<!-- INCERTEZA -->
+<section class="view" data-view="incerteza" hidden>
+  <div class="vhead"><span class="eyebrow">Etapa 6</span><h2>Incerteza e sensibilidade</h2><p class="lede">Dois testes complementares: Monte Carlo mede quanto os pesos variam se cada julgamento estivesse um passo acima ou abaixo; OAT mostra o efeito de variar um peso de cada vez.</p></div>
+  <div class="card">
+    <h3>Simulação de Monte Carlo</h3>
+    <p class="formula">a′<sub>ij</sub> = valor da escala de Saaty deslocado ±k posições, sorteio uniforme · pesos recalculados em cada iteração</p>
+    <div class="row">
+      <div class="field"><label for="mc-n">Iterações</label><select id="mc-n"><option>1000</option><option selected>5000</option><option>10000</option></select></div>
+      <div class="field"><label for="mc-k">Perturbação</label><select id="mc-k"><option value="1" selected>±1 passo da escala</option><option value="2">±2 passos da escala</option></select></div>
+      <div class="field"><label for="mc-seed">Semente</label><input type="number" id="mc-seed" value="2026" step="1"></div>
+      <button class="btn primary" id="mc-run" type="button">Executar simulação</button>
+    </div>
+    <div class="progress" id="mc-prog" hidden><i></i></div>
+    <div id="mc-out"></div>
+  </div>
+  <div class="card">
+    <h3>Sensibilidade um-de-cada-vez (OAT)</h3>
+    <p class="formula">w′<sub>m</sub> = w<sub>m</sub>(1 + pc) · w′<sub>i</sub> = (1 − w′<sub>m</sub>)·w<sub>i</sub>/(1 − w<sub>m</sub>), i ≠ m (Chen et al., 2010)</p>
+    <label class="row" style="gap:6px;font-size:.88rem"><input type="checkbox" id="chk-ext"> Faixa estendida (−50% a +50%, passos de 5%)</label>
+    <div class="scroll" id="sens"></div>
+    <div class="row"><div class="field"><label for="oat-m">Figura: critério variado</label><select id="oat-m"></select></div></div>
+    <div class="figure" id="oat-fig"></div>
+    <p class="note">O teste que convence revisores é espacial: exporte os cenários (Exportar → Cenários OAT) e meça no SIG a variação de área por classe e a AUC de cada cenário.</p>
+  </div>
+</section>
+
+<!-- VALIDAÇÃO -->
+<section class="view" data-view="validacao" hidden>
+  <div class="vhead"><span class="eyebrow">Etapa 7</span><h2>Validação com o inventário</h2><p class="lede">Exporte do QGIS uma tabela com o valor do índice AHP em pontos de ocorrência (1) e em pontos de fundo distribuídos pela área de estudo (0). O app calcula a curva ROC, a AUC e a razão de frequência por classe.</p></div>
+  <div class="card">
+    <p class="note">Formato: uma linha por ponto, com uma coluna do índice e uma coluna 0/1. Separador ; , ou tabulação; vírgula decimal é aceita. Os pontos ficam só nesta tela e não são salvos no projeto; o resumo dos resultados é salvo.</p>
+    <textarea id="v-in" style="min-height:120px" placeholder="indice;evento&#10;0,812;1&#10;0,233;0&#10;..." aria-label="Tabela de pontos"></textarea>
+    <div class="row"><input type="file" id="v-file" accept=".csv,.txt,text/csv,text/plain"><button class="btn" id="v-sample" type="button">Carregar dados de demonstração</button></div>
+    <div class="row" id="v-map"></div>
+    <div class="row"><div class="field"><label for="v-k">Classes de suscetibilidade</label><select id="v-k"><option>3</option><option>4</option><option selected>5</option></select></div>
+      <div class="field"><label for="v-mode">Limites das classes</label><select id="v-mode"><option value="q" selected>Quantis dos pontos de fundo</option><option value="e">Intervalos iguais</option></select></div>
+      <button class="btn primary" id="v-run" type="button">Calcular</button></div>
+    <div id="v-msg"></div>
+  </div>
+  <div id="v-out"></div>
+</section>
+
+<!-- EXPORTAR -->
+<section class="view" data-view="exportar" hidden>
+  <div class="vhead"><span class="eyebrow">Etapa 8</span><h2>Exportar para o SIG e para o texto</h2><p class="lede">Equações, tabelas, metodologia redigida e figuras do projeto aberto.</p></div>
+  <div class="card">
+    <div class="tabs" role="tablist" id="exp-tabs">
+      <button class="tab" role="tab" data-t="metpt" type="button">Metodologia (PT)</button>
+      <button class="tab" role="tab" data-t="meten" type="button">Methods (EN)</button>
+      <button class="tab" role="tab" data-t="rsel" type="button">R · seleção de variáveis</button>
+      <button class="tab" role="tab" data-t="qgis" type="button">QGIS</button>
+      <button class="tab" role="tab" data-t="arc" type="button">ArcGIS</button>
+      <button class="tab" role="tab" data-t="gee" type="button">Earth Engine</button>
+      <button class="tab" role="tab" data-t="rc" type="button">Reclassificação</button>
+      <button class="tab" role="tab" data-t="oat" type="button">Cenários OAT</button>
+      <button class="tab" role="tab" data-t="csv" type="button">CSV</button>
+      <button class="tab" role="tab" data-t="tex" type="button">LaTeX</button>
+      <button class="tab" role="tab" data-t="abnt" type="button">ABNT</button>
+      <button class="tab" role="tab" data-t="json" type="button">JSON de auditoria</button>
+    </div>
+    <div class="row" id="csv-opts" hidden><div class="field"><label for="sel-csv">Formato numérico</label><select id="sel-csv"><option value="br">0,412 com separador ;</option><option value="en">0.412 com separador ,</option></select></div></div>
+    <textarea id="out" readonly aria-label="Texto exportado"></textarea>
+    <div class="row"><button class="btn primary" id="btn-copy" type="button">Copiar</button><button class="btn" id="btn-dl" type="button" hidden>Baixar arquivo</button><span class="note" id="out-note"></span></div>
+  </div>
+  <div class="card">
+    <h3>Figuras para o manuscrito</h3>
+    <p class="note">Fundo branco, fonte Arial e margens justas, prontas para revista. PNG em 300 dpi para 17 cm de largura.</p>
+    <div id="figs" style="display:flex;flex-direction:column;gap:16px"></div>
+  </div>
+</section>
+
+<!-- ESPECIALISTAS -->
+<section class="view" data-view="especialistas" hidden>
+  <div class="vhead"><span class="eyebrow">Painel de especialistas</span><h2>Coleta e agregação dos julgamentos</h2><p class="lede">Abra um questionário com os critérios do projeto. Cada especialista responde pelo próprio acesso e você importa as respostas para a agregação AIJ ou AIP.</p></div>
+  <div class="card" id="q-admin"></div>
+  <div class="card">
+    <h3>Importar matriz enviada por arquivo</h3>
+    <p class="note">Para especialistas sem acesso à página: eles usam o AHP Auditor, exportam o JSON e enviam para você.</p>
+    <textarea id="qx-in" style="min-height:80px" aria-label="JSON do especialista"></textarea>
+    <div class="row"><input type="file" id="qx-file" accept=".json,application/json"><button class="btn" id="qx-btn" type="button">Adicionar como especialista</button><span class="note" id="qx-msg"></span></div>
+  </div>
+  <div class="card"><h3>Consistência individual e divergência do painel</h3><div id="e-crs"></div><div id="e-div"></div></div>
+</section>
+
+<!-- TESTES -->
+<section class="view" data-view="testes" hidden>
+  <div class="vhead"><span class="eyebrow">Verificação</span><h2>Testes de referência</h2><p class="lede">Confere o motor de cálculo contra casos com resultado conhecido. Rode antes de usar os números num manuscrito e registre o resultado no material suplementar.</p></div>
+  <div class="card"><div class="row"><button class="btn primary" id="btn-tests" type="button">Executar testes</button><span id="tests-sum"></span></div><div class="scroll" id="tests"></div></div>
+</section>
+
+<!-- QUESTIONÁRIO (especialista) -->
+<section class="view" data-view="questionario" hidden>
+  <div class="vhead"><span class="eyebrow">Questionário AHP</span><h2 id="q-title">Questionário</h2><p class="lede" id="q-desc"></p></div>
+  <div id="q-body"></div>
+</section>
+
+    </main>
+  </div>
+  <footer>Referências: Saaty (1980, 1994, 2003, 2008); Saaty, R. W. (1987); Crawford &amp; Williams (1985); Harker (1987); Hanley &amp; McNeil (1982); Forman &amp; Peniwati (1998); Aguarón &amp; Moreno-Jiménez (2003); Alonso &amp; Lamata (2006); Chen, Yu &amp; Khan (2010). Limiares de CR: 0,05 (n = 3), 0,08 (n = 4), 0,10 (n ≥ 5).</footer>
+</div>
+
+<script>
+"use strict";
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => [...(r || document).querySelectorAll(s)];
+const VERSION = '2.0', TOL = 1e-12, MAXIT = 1000;
+const SCALE = [1/9,1/8,1/7,1/6,1/5,1/4,1/3,1/2,1,2,3,4,5,6,7,8,9];
+const OPTS = [9,8,7,6,5,4,3,2,1,1/2,1/3,1/4,1/5,1/6,1/7,1/8,1/9];
+const VERBAL = {1:'igual importância',2:'intermediária',3:'moderada',4:'intermediária',5:'forte',6:'intermediária',7:'muito forte',8:'intermediária',9:'extrema'};
+const RI_T = {saaty:[0,0,0.58,0.90,1.12,1.24,1.32,1.41,1.45,1.49,1.51,1.48,1.56,1.57,1.59], al:[0,0,0.5245,0.8815,1.1086,1.2479,1.3417,1.4056,1.4499,1.4854,1.5141,1.5365,1.5551,1.5713,1.5838]};
+const RI_SRC = {saaty:'Saaty (1980)', al:'Alonso & Lamata (2006)'};
+const METHOD = {ev:'Autovetor principal (método das potências)', ari:'Média aritmética das linhas de N', geo:'Média geométrica das linhas (RGMM)'};
+const METHOD_EN = {ev:'principal eigenvector (power method)', ari:'arithmetic mean of the normalized rows', geo:'row geometric mean (RGMM)'};
+const METHOD_SHORT = {ev:'EV', ari:'Aritmética', geo:'RGMM'};
+const PAL = ['#0072B2','#E69F00','#009E73','#D55E00','#CC79A7','#56B4E9','#000000','#7F7F7F'];
+
+/* ================= motor de cálculo ================= */
+const ident = n => Array.from({length:n}, () => Array(n).fill(1));
+const sum = a => a.reduce((s,v) => s + v, 0);
+const matVec = (A,w) => A.map(r => r.reduce((s,v,j) => s + v*w[j], 0));
+const colSums = A => A[0].map((_,j) => A.reduce((s,r) => s + r[j], 0));
+const normalizeM = A => { const S = colSums(A); return A.map(r => r.map((v,j) => v/S[j])); };
+function wEV(A){
+  const n = A.length; let w = Array(n).fill(1/n), it;
+  for(it = 1; it <= MAXIT; it++){
+    let x = matVec(A,w); const s = sum(x); x = x.map(v => v/s);
+    let d = 0; for(let i=0;i<n;i++) d = Math.max(d, Math.abs(x[i] - w[i]));
+    w = x; if(d < TOL) break;
+  }
+  return {w, it: Math.min(it, MAXIT)};
+}
+const wArith = N => N.map(r => sum(r)/N.length);
+function wGeo(A){ const n = A.length; const g = A.map(r => Math.exp(r.reduce((s,v) => s + Math.log(v), 0)/n)); const t = sum(g); return g.map(x => x/t); }
+const weightsBy = (A, m) => m === 'ev' ? wEV(A).w : m === 'ari' ? wArith(normalizeM(A)) : wGeo(A);
+const crLimit = n => n <= 3 ? 0.05 : n === 4 ? 0.08 : 0.10;
+const gciLimit = n => n <= 3 ? 0.31 : n === 4 ? 0.35 : 0.37;
+function lamOf(A,w){ const Aw = matVec(A,w); const CV = Aw.map((v,i) => v/w[i]); return {Aw, CV, lam: sum(CV)/A.length}; }
+function crOf(A, w, ri){ const n = A.length; if(n < 3) return null; const lam = lamOf(A,w).lam; return ((lam - n)/(n - 1))/RI_T[ri][n-1]; }
+function analyze(A, method, ri){
+  const n = A.length, S = colSums(A), N = A.map(r => r.map((v,j) => v/S[j]));
+  const ev = wEV(A), ari = wArith(N), geo = wGeo(A);
+  const W = {ev:ev.w, ari, geo}, w = W[method];
+  const {Aw, CV, lam} = lamOf(A, w);
+  const lams = {ev:lamOf(A,ev.w).lam, ari:lamOf(A,ari).lam, geo:lamOf(A,geo).lam};
+  const CI = n > 1 ? (lam - n)/(n - 1) : 0, RI = RI_T[ri][n-1], CR = RI > 0 ? CI/RI : null;
+  let g = 0; for(let i=0;i<n;i++) for(let j=i+1;j<n;j++) g += Math.log(A[i][j]*geo[j]/geo[i])**2;
+  const GCI = n > 2 ? 2*g/((n-1)*(n-2)) : 0;
+  const D = A.map((r,i) => r.map((v,j) => Math.abs(Math.log(v*w[j]/w[i]))));
+  return {n, S, N, W, w, it:ev.it, Aw, CV, lam, lams, CI, RI, CR, GCI, D};
+}
+function snap(t){ let b = SCALE[0], d = Infinity; for(const s of SCALE){ const e = Math.abs(Math.log(s) - Math.log(t)); if(e < d - 1e-12){ d = e; b = s; } } return b; }
+function suggest(A, a, method, ri){
+  const n = A.length, cells = [];
+  for(let i=0;i<n;i++) for(let j=i+1;j<n;j++) cells.push({i, j, d:a.D[i][j]});
+  cells.sort((x,y) => y.d - x.d);
+  for(const c of cells){
+    const s = snap(a.w[c.i]/a.w[c.j]);
+    if(Math.abs(s - A[c.i][c.j]) > 1e-9 && c.d > 1e-9){
+      const B = A.map(r => r.slice()); B[c.i][c.j] = s; B[c.j][c.i] = 1/s;
+      return {...c, cur:A[c.i][c.j], sug:s, after:analyze(B, method, ri)};
+    }
+  }
+  return null;
+}
+function triads(M){
+  const n = M.length, out = [], rel = (i,j) => M[i][j] > 1 + 1e-9 ? 1 : M[i][j] < 1 - 1e-9 ? -1 : 0;
+  for(let i=0;i<n;i++) for(let j=i+1;j<n;j++) for(let k=j+1;k<n;k++){
+    const a = rel(i,j), b = rel(j,k), c = rel(k,i);
+    if(a === 1 && b === 1 && c === 1) out.push([i,j,k]);
+    else if(a === -1 && b === -1 && c === -1) out.push([i,k,j]);
+  }
+  return out;
+}
+const wgm = (Ms, lam) => Ms[0].map((r,i) => r.map((_,j) => Math.exp(Ms.reduce((s,M,k) => s + lam[k]*Math.log(M[i][j]), 0))));
+function aipW(ws, lam){ const g = ws[0].map((_,i) => Math.exp(ws.reduce((s,w,k) => s + lam[k]*Math.log(w[i]), 0))); const t = sum(g); return g.map(v => v/t); }
+function rankOf(w){ const idx = w.map((_,i) => i).sort((a,b) => w[b] - w[a] || a - b); const r = []; idx.forEach((i,p) => r[i] = p); return r; }
+const rankChanges = (a,b) => { const ra = rankOf(a), rb = rankOf(b); return ra.filter((v,i) => v !== rb[i]).length; };
+function scen(w, m, pc){ const wm = w[m]*(1+pc); if(wm <= 0 || wm >= 1) return null; return w.map((v,i) => i === m ? wm : (1 - wm)*v/(1 - w[m])); }
+function inversion(w, m){ for(let k=1;k<=99;k++) for(const s of [-1,1]){ const x = scen(w, m, s*k/100); if(x && rankChanges(w, x) > 0) return s*k; } return null; }
+function roundLR(w, d){ d = d || 3; const f = 10**d, raw = w.map(v => v*f), fl = raw.map(Math.floor); const rem = Math.round(f - sum(fl)); const order = raw.map((v,i) => [v - fl[i], i]).sort((a,b) => b[0] - a[0]); for(let k=0;k<rem;k++) fl[order[k % order.length][1]]++; return fl.map(v => v/f); }
+function sanitize(names){ const used = {}; return names.map(s => { let t = String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9]+/g,'_').replace(/^_+|_+$/g,''); if(!t) t = 'C'; if(/^\d/.test(t)) t = 'C_' + t; let u = t, k = 2; while(used[u]) u = t + '_' + (k++); used[u] = 1; return u; }); }
+function frac(v){ if(Math.abs(v - Math.round(v)) < 1e-9) return String(Math.round(v)); const r = 1/v; if(Math.abs(r - Math.round(r)) < 1e-9) return '1/' + Math.round(r); return null; }
+const parseVal = s => { s = String(s).trim(); if(s.includes('/')){ const [a,b] = s.split('/').map(Number); return a/b; } return Number(s); };
+function mulberry32(a){ return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0)/4294967296; }; }
+function perturb(M, steps, rnd){
+  const n = M.length, P = M.map(r => r.slice());
+  for(let i=0;i<n;i++) for(let j=i+1;j<n;j++){
+    let k = SCALE.indexOf(snap(M[i][j])) + Math.floor(rnd()*(2*steps + 1)) - steps;
+    k = Math.max(0, Math.min(16, k)); P[i][j] = SCALE[k]; P[j][i] = 1/SCALE[k];
+  }
+  return P;
+}
+function modelWeights(Ms, lam, agg, method){
+  if(Ms.length === 1) return weightsBy(Ms[0], method);
+  if(agg === 'aij') return weightsBy(wgm(Ms, lam), method);
+  return aipW(Ms.map(M => weightsBy(M, method)), lam);
+}
+function modelCROk(Ms, lam, agg, method, ri){
+  const n = Ms[0].length; if(n < 3) return true;
+  if(Ms.length === 1){ const w = weightsBy(Ms[0], method); return crOf(Ms[0], w, ri) <= crLimit(n); }
+  if(agg === 'aij'){ const G = wgm(Ms, lam); return crOf(G, weightsBy(G, method), ri) <= crLimit(n); }
+  return Ms.every(M => crOf(M, weightsBy(M, method), ri) <= crLimit(n));
+}
+function mcSummarize(base, samples, okCount, iter){
+  const n = base.length, rb = rankOf(base), top = rb.indexOf(0);
+  const cols = Array.from({length:n}, (_,i) => samples.map(s => s[i]).sort((a,b) => a - b));
+  const q = (arr, p) => { const x = (arr.length - 1)*p, lo = Math.floor(x), hi = Math.ceil(x); return arr[lo] + (arr[hi] - arr[lo])*(x - lo); };
+  const keep = Array(n).fill(0); let same = 0, topSame = 0;
+  samples.forEach(s => { const r = rankOf(s); let all = true; r.forEach((v,i) => { if(v === rb[i]) keep[i]++; else all = false; }); if(all) same++; if(r[top] === 0) topSame++; });
+  return {iter, base, mean: cols.map(c => sum(c)/c.length), sd: cols.map(c => { const m = sum(c)/c.length; return Math.sqrt(sum(c.map(x => (x - m)**2))/(c.length - 1)); }),
+    lo: cols.map(c => q(c, 0.025)), hi: cols.map(c => q(c, 0.975)), pKeep: keep.map(k => k/iter), pSame: same/iter, pTop: topSame/iter, pCR: okCount/iter};
+}
+function monteCarloSync(Ms, lam, agg, method, ri, iter, steps, seed){
+  const rnd = mulberry32(seed), samples = []; let ok = 0;
+  for(let t=0;t<iter;t++){ const Ps = Ms.map(M => perturb(M, steps, rnd)); samples.push(modelWeights(Ps, lam, agg, method)); if(modelCROk(Ps, lam, agg, method, ri)) ok++; }
+  return mcSummarize(modelWeights(Ms, lam, agg, method), samples, ok, iter);
+}
+function roc(rows){
+  const P = rows.filter(r => r.y === 1).length, N = rows.length - P; if(!P || !N) return null;
+  const s = rows.slice().sort((a,b) => b.s - a.s); let tp = 0, fp = 0, auc = 0; const pts = [[0,0]]; let best = {j:-1};
+  for(let k=0;k<s.length;){
+    const t = s[k].s; while(k < s.length && s[k].s === t){ if(s[k].y === 1) tp++; else fp++; k++; }
+    const x = fp/N, y = tp/P, [px,py] = pts[pts.length-1]; auc += (x - px)*(y + py)/2; pts.push([x,y]);
+    if(y - x > best.j) best = {j:y - x, t, sens:y, spec:1 - x};
+  }
+  const A = auc, Q1 = A/(2 - A), Q2 = 2*A*A/(1 + A);
+  const se = Math.sqrt(Math.max(0, (A*(1-A) + (P-1)*(Q1 - A*A) + (N-1)*(Q2 - A*A))/(P*N)));
+  return {auc:A, se, lo:Math.max(0, A - 1.96*se), hi:Math.min(1, A + 1.96*se), P, N, pts, best};
+}
+function frTable(rows, k, mode){
+  const bg = rows.filter(r => r.y === 0).map(r => r.s).sort((a,b) => a - b), all = rows.map(r => r.s);
+  const mn = Math.min(...all), mx = Math.max(...all), br = [];
+  for(let c=1;c<k;c++) br.push(mode === 'q' ? bg[Math.min(bg.length - 1, Math.floor(c*bg.length/k))] : mn + (mx - mn)*c/k);
+  const cls = v => { let c = 0; while(c < br.length && v >= br[c]) c++; return c; };
+  const E = rows.length - bg.length, B = bg.length;
+  const out = Array.from({length:k}, (_,c) => ({lo: c ? br[c-1] : mn, hi: c < k-1 ? br[c] : mx, e:0, b:0}));
+  rows.forEach(r => { const c = cls(r.s); if(r.y === 1) out[c].e++; else out[c].b++; });
+  out.forEach(o => { o.pe = E ? o.e/E : 0; o.pb = B ? o.b/B : 0; o.fr = o.pb > 0 ? o.pe/o.pb : null; });
+  return out;
+}
+function parseTable(txt){
+  const lines = String(txt).replace(/\r/g,'').split('\n').filter(l => l.trim());
+  if(lines.length < 3) throw new Error('A tabela precisa de pelo menos 3 linhas.');
+  const first = lines[0], delim = first.includes('\t') ? '\t' : first.includes(';') ? ';' : ',';
+  const cells = lines.map(l => l.split(delim).map(c => c.trim().replace(/^"|"$/g,'')));
+  const num = c => { const t = delim === ',' ? c : c.replace(',', '.'); return t === '' ? NaN : Number(t); };
+  const header = cells[0].some(c => isNaN(num(c)));
+  return {header: header ? cells[0] : cells[0].map((_,k) => 'coluna ' + (k+1)), body: (header ? cells.slice(1) : cells).map(r => r.map(num))};
+}
+
+/* ---- estatística para a seleção de variáveis ---- */
+function ranks(a){ // postos médios para empates, como rank() do R
+  const idx = a.map((v,i) => [v,i]).sort((x,y) => x[0] - y[0]), r = Array(a.length);
+  for(let k=0;k<idx.length;){ let j = k; while(j + 1 < idx.length && idx[j+1][0] === idx[k][0]) j++; const avg = (k + j)/2 + 1; for(let t=k;t<=j;t++) r[idx[t][1]] = avg; k = j + 1; }
+  return r;
+}
+function pearson(x, y){ const n = x.length, mx = sum(x)/n, my = sum(y)/n; let sxy = 0, sxx = 0, syy = 0; for(let i=0;i<n;i++){ const dx = x[i] - mx, dy = y[i] - my; sxy += dx*dy; sxx += dx*dx; syy += dy*dy; } return sxy/Math.sqrt(sxx*syy); }
+function lgamma(z){
+  const g = 7, c = [0.99999999999980993,676.5203681218851,-1259.1392167224028,771.32342877765313,-176.61502916214059,12.507343278686905,-0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];
+  if(z < 0.5) return Math.log(Math.PI/Math.abs(Math.sin(Math.PI*z))) - lgamma(1 - z);
+  z -= 1; let x = c[0]; for(let i=1;i<g+2;i++) x += c[i]/(z + i); const t = z + g + 0.5;
+  return 0.5*Math.log(2*Math.PI) + (z + 0.5)*Math.log(t) - t + Math.log(x);
+}
+function betacf(a, b, x){
+  const MAXI = 300, EPS = 3e-16, FPMIN = 1e-300; let qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab*x/qap;
+  if(Math.abs(d) < FPMIN) d = FPMIN; d = 1/d; let h = d;
+  for(let m=1;m<=MAXI;m++){
+    const m2 = 2*m; let aa = m*(b - m)*x/((qam + m2)*(a + m2));
+    d = 1 + aa*d; if(Math.abs(d) < FPMIN) d = FPMIN; c = 1 + aa/c; if(Math.abs(c) < FPMIN) c = FPMIN; d = 1/d; h *= d*c;
+    aa = -(a + m)*(qab + m)*x/((a + m2)*(qap + m2));
+    d = 1 + aa*d; if(Math.abs(d) < FPMIN) d = FPMIN; c = 1 + aa/c; if(Math.abs(c) < FPMIN) c = FPMIN; d = 1/d; const del = d*c; h *= del;
+    if(Math.abs(del - 1) < EPS) break;
+  }
+  return h;
+}
+function ibeta(x, a, b){
+  if(x <= 0) return 0; if(x >= 1) return 1;
+  const bt = Math.exp(lgamma(a + b) - lgamma(a) - lgamma(b) + a*Math.log(x) + b*Math.log(1 - x));
+  return x < (a + 1)/(a + b + 2) ? bt*betacf(a, b, x)/a : 1 - bt*betacf(b, a, 1 - x)/b;
+}
+function pCor(r, n){ // bicaudal, aproximação t com n − 2 gl (cor.test(..., exact = FALSE) no R)
+  const df = n - 2; if(df < 1) return null; if(Math.abs(r) >= 1) return 0;
+  const t = r*Math.sqrt(df/(1 - r*r)); return ibeta(df/(df + t*t), df/2, 0.5);
+}
+function invert(M){
+  const n = M.length, A = M.map((r,i) => [...r, ...Array.from({length:n}, (_,j) => i === j ? 1 : 0)]);
+  for(let c=0;c<n;c++){
+    let p = c; for(let r=c+1;r<n;r++) if(Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+    if(Math.abs(A[p][c]) < 1e-12) return null; [A[c], A[p]] = [A[p], A[c]];
+    const pv = A[c][c]; for(let k=0;k<2*n;k++) A[c][k] /= pv;
+    for(let r=0;r<n;r++) if(r !== c){ const fct = A[r][c]; if(fct) for(let k=0;k<2*n;k++) A[r][k] -= fct*A[c][k]; }
+  }
+  return A.map(r => r.slice(n));
+}
+function vifOf(cols){ // VIF_j = 1/(1 − R²_j) = diag(R⁻¹), R = correlação de Pearson dos valores originais
+  const p = cols.length; if(p < 2) return cols.map(() => 1);
+  const R = cols.map((x,i) => cols.map((y,j) => i === j ? 1 : pearson(x, y))), inv = invert(R);
+  return inv ? inv.map((r,i) => Math.max(1, r[i])) : cols.map(() => Infinity);
+}
+function selectVars(cols, rho, thrR, thrV, forced){
+  let keep = cols.map((_,i) => i); const removed = {}, log = [], blocked = new Set();
+  const vifSet = set => { const v = vifOf(set.map(i => cols[i])), o = {}; set.forEach((i,k) => o[i] = v[k]); return o; };
+  const meanAbs = (i, set) => { const o = set.filter(j => j !== i); return o.length ? sum(o.map(j => Math.abs(rho[i][j])))/o.length : 0; };
+  for(;;){
+    let best = null;
+    for(let x=0;x<keep.length;x++) for(let y=x+1;y<keep.length;y++){ const a = keep[x], b = keep[y], r = Math.abs(rho[a][b]); if(r > thrR && !blocked.has(a + '-' + b) && (!best || r > best.r)) best = {a, b, r}; }
+    if(!best) break;
+    const {a, b, r} = best, v = vifSet(keep);
+    if(forced[a] && forced[b]){ blocked.add(a + '-' + b); log.push({fase:'correlação', tipo:'mantidas', a, b, r, va:v[a], vb:v[b]}); continue; }
+    let drop, why;
+    if(forced[a] || forced[b]){ drop = forced[a] ? b : a; why = 'forçada'; }
+    else if(Math.abs(v[a] - v[b]) > 1e-9){ drop = v[a] > v[b] ? a : b; why = 'vif'; }
+    else { const ma = meanAbs(a, keep), mb = meanAbs(b, keep); drop = ma > mb + 1e-12 ? a : b; why = 'empate'; }
+    const other = drop === a ? b : a;
+    keep = keep.filter(i => i !== drop); removed[drop] = {fase:'correlação', com:other, r, vif:v[drop]};
+    log.push({fase:'correlação', tipo:'removida', drop, other, r, vd:v[drop], vo:v[other], why});
+  }
+  while(keep.length > 1){
+    const v = vifSet(keep), mx = Math.max(...keep.map(i => v[i])); if(mx <= thrV) break;
+    const cand = keep.filter(i => !forced[i] && v[i] > thrV).sort((x,y) => v[y] - v[x])[0];
+    if(cand == null){ log.push({fase:'VIF', tipo:'parou', vmax:mx}); break; }
+    keep = keep.filter(i => i !== cand); removed[cand] = {fase:'VIF', vif:v[cand]}; log.push({fase:'VIF', tipo:'removida', drop:cand, vd:v[cand]});
+  }
+  return {keep, removed, log, vifFinal:vifSet(keep)};
+}
+
+/* ================= formatação ================= */
+const f = (v, d) => v == null || !isFinite(v) ? '—' : v.toFixed(d).replace('.', ',');
+const fe = (v, d) => v == null || !isFinite(v) ? '--' : v.toFixed(d);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fr = v => frac(v) || f(v,3);
+const domClass = v => v > 1 + 1e-9 ? 'dom-i' : v < 1 - 1e-9 ? 'dom-j' : '';
+const today = () => new Date().toISOString().slice(0,10);
+const uidGen = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+
+/* ================= projetos ================= */
+let P = null;                       // projeto aberto
+const REG = {projects:{}, current:null};
+const LS2 = 'ahp-auditor-v2', LS1 = 'ahp-auditor-v1';
+function baseProject(){
+  return {id:uidGen(), nome:'Projeto sem título', criadoEm:new Date().toISOString(), atualizadoEm:new Date().toISOString(),
+    criteria:[], experts:[], editing:0, view:'0', method:'ev', ri:'saaty', agg:'aij', ext:false, author:'', history:[], example:false,
+    exp:'metpt', csvFmt:'br', clsSel:0, mc:{iter:5000, steps:1, seed:2026, res:null}, val:null, oatM:0, sel:null};
+}
+function exampleProject(){
+  const p = baseProject(); p.nome = 'Exemplo · suscetibilidade a inundações'; p.example = true;
+  const cr = [['HAND','c','01'],['Declividade','c','01'],['Distância à drenagem','c','01'],['Uso da Terra','b','15'],['Precipitação','b','01']];
+  p.criteria = cr.map(([name,dir,scale]) => ({name, dir, scale, classes:null}));
+  const M = ident(5), up = {'0-1':2,'0-2':3,'0-3':4,'0-4':5,'1-2':2,'1-3':3,'1-4':3,'2-3':2,'2-4':2,'3-4':1/2};
+  for(const k in up){ const [i,j] = k.split('-').map(Number); M[i][j] = up[k]; M[j][i] = 1/up[k]; }
+  p.experts = [{name:'Especialista 1', weight:1, M}];
+  const cm = ident(5), cu = {'0-1':1/2,'0-2':1/4,'0-3':1/6,'0-4':1/8,'1-2':1/2,'1-3':1/4,'1-4':1/6,'2-3':1/2,'2-4':1/4,'3-4':1/2};
+  for(const k in cu){ const [i,j] = k.split('-').map(Number); cm[i][j] = cu[k]; cm[j][i] = 1/cu[k]; }
+  // classes de declividade, do plano ao íngreme: o relevo plano é o mais suscetível a inundação
+  p.criteria[1].classes = {items:[{name:'0–3%',min:0,max:3},{name:'3–8%',min:3,max:8},{name:'8–20%',min:8,max:20},{name:'20–45%',min:20,max:45},{name:'> 45%',min:45,max:90}], M:cm};
+  const flat = ident(5), fu = {'0-1':2,'0-2':4,'0-3':6,'0-4':8,'1-2':2,'1-3':4,'1-4':6,'2-3':2,'2-4':4,'3-4':2};
+  for(const k in fu){ const [i,j] = k.split('-').map(Number); flat[i][j] = fu[k]; flat[j][i] = 1/fu[k]; }
+  p.criteria[1].classes.M = flat;
+  return p;
+}
+function blankProject(){
+  const p = baseProject(); p.nome = 'Novo projeto';
+  p.criteria = ['Critério 1','Critério 2','Critério 3'].map(name => ({name, dir:'b', scale:'01', classes:null}));
+  p.experts = [{name:'Especialista 1', weight:1, M:ident(3)}]; return p;
+}
+function normalizeProject(p){
+  const b = baseProject();
+  for(const k in b) if(p[k] == null) p[k] = b[k];
+  if(!p.mc || typeof p.mc !== 'object') p.mc = b.mc;
+  p.criteria.forEach(c => { if(c.classes === undefined) c.classes = null; });
+  if(!(p.editing < p.experts.length)) p.editing = 0;
+  if(!Array.isArray(p.history)) p.history = [];
+  return p;
+}
+function fromV1(s){
+  const p = baseProject(); p.nome = 'Projeto importado da versão 1';
+  ['method','ri','agg','ext','author','history','example','csvFmt'].forEach(k => { if(s[k] != null) p[k] = s[k]; });
+  p.criteria = s.criteria.map(c => ({name:c.name, dir:c.dir, scale:c.scale, classes:null}));
+  p.experts = s.experts; p.editing = s.editing || 0; p.view = String(s.view ?? '0'); return normalizeProject(p);
+}
+function loadLocal(){
+  try{ const raw = localStorage.getItem(LS2); if(raw){ const r = JSON.parse(raw); if(r && r.projects){ Object.assign(REG, r); Object.values(REG.projects).forEach(normalizeProject); } } }catch(e){}
+  if(!Object.keys(REG.projects).length){
+    try{ const v1 = localStorage.getItem(LS1); if(v1){ const s = JSON.parse(v1); if(s && s.criteria && s.experts){ const p = fromV1(s); REG.projects[p.id] = p; REG.current = p.id; } } }catch(e){}
+  }
+  if(!Object.keys(REG.projects).length){ const p = exampleProject(); REG.projects[p.id] = p; REG.current = p.id; }
+  if(!REG.projects[REG.current]) REG.current = Object.keys(REG.projects)[0];
+  P = REG.projects[REG.current];
+}
+function saveLocal(){ try{ localStorage.setItem(LS2, JSON.stringify(REG)); }catch(e){} }
+
+/* ---- conta (db) ---- */
+const ACC = {db:null, user:null, uid:null, owner:false, mode:'local', writing:false, pending:new Set(), timer:null, remote:{}, dl:null};
+function setSave(txt, cls){ const el = $('#top-save'); el.textContent = txt; el.className = 'pill plain ' + (cls || 'neutral'); }
+function markDirty(){
+  P.atualizadoEm = new Date().toISOString();
+  saveLocal();
+  if(ACC.mode !== 'conta'){ setSave('Salvo neste navegador'); return; }
+  ACC.pending.add(P.id); setSave('Salvando…', 'warn');
+  clearTimeout(ACC.timer); ACC.timer = setTimeout(flush, 1400);
+}
+async function flush(){
+  if(ACC.writing || !ACC.db) return;
+  ACC.writing = true;
+  try{
+    while(ACC.pending.size){
+      const id = [...ACC.pending][0]; ACC.pending.delete(id);
+      const p = REG.projects[id]; if(!p) continue;
+      if(p.history.length > 500) p.history = p.history.slice(-500);
+      await ACC.db.collection('data/users/' + ACC.uid).doc(id).set({nome:p.nome, atualizadoEm:p.atualizadoEm, proj:JSON.parse(JSON.stringify(p))});
+    }
+    setSave('Salvo na sua conta', 'ok');
+  }catch(e){
+    setSave(e && e.code === 'quota_exceeded' ? 'Espaço da conta cheio: exporte e apague projetos antigos' : 'Não salvou na conta; cópia neste navegador', 'crit');
+  }
+  ACC.writing = false;
+  if(ACC.pending.size) flush();
+}
+async function initAccount(){
+  try{
+    const c = window.claude; if(!c || !c.use) return;
+    const [db, user, dl] = await Promise.all([c.use('db'), c.use('user'), c.use('downloads')]);
+    ACC.dl = dl; if(dl){ $('#btn-dl').hidden = false; renderFigs(); }
+    ACC.user = user; ACC.owner = user ? await user.isOwner() : false;
+    ACC.uid = user ? await user.id() : null; ACC.db = db;
+    if(db) watchQuestionnaire();
+    if(!db || !ACC.uid) return;
+    const col = db.collection('data/users/' + ACC.uid);
+    let first = true;
+    const t = setTimeout(() => { if(first) setSave('Conta indisponível; salvando neste navegador', 'warn'); }, 10000);
+    col.onSnapshot(snap => {
+      snap.docs.forEach(d => { const x = d.data(); if(x && x.proj) ACC.remote[d.id] = x; });
+      if(first && !snap.metadata.fromCache){
+        first = false; clearTimeout(t); ACC.mode = 'conta';
+        for(const id in ACC.remote){
+          const r = normalizeProject(JSON.parse(JSON.stringify(ACC.remote[id].proj))), l = REG.projects[id];
+          if(!l || r.atualizadoEm > l.atualizadoEm) REG.projects[id] = r;
+        }
+        for(const id in REG.projects){ const r = ACC.remote[id]; if(!r || REG.projects[id].atualizadoEm > r.atualizadoEm) ACC.pending.add(id); }
+        if(REG.projects[REG.current]) P = REG.projects[REG.current];
+        saveLocal(); setSave('Salvo na sua conta', 'ok'); if(ACC.pending.size) flush();
+        renderAll();
+      }
+    }, () => { clearTimeout(t); setSave('Conta indisponível; salvando neste navegador', 'warn'); });
+  }catch(e){}
+}
+
+/* ================= acesso ao modelo ================= */
+const nC = () => P.criteria.length;
+const names = () => P.criteria.map(c => c.name || '?');
+const lamK = () => { const t = sum(P.experts.map(e => +e.weight || 0)) || 1; return P.experts.map(e => (+e.weight || 0)/t); };
+const A_ = M => analyze(M, P.method, P.ri);
+function finalResult(){
+  const ex = P.experts;
+  if(ex.length === 1){ const a = A_(ex[0].M); return {w:a.w, a, M:ex[0].M, kind:'single', label:'Especialista único: ' + ex[0].name}; }
+  if(P.agg === 'aij'){ const G = wgm(ex.map(e => e.M), lamK()), a = A_(G); return {w:a.w, a, M:G, kind:'aij', label:`Grupo agregado por AIJ (m = ${ex.length})`}; }
+  const ind = ex.map(e => A_(e.M)); return {w:aipW(ind.map(a => a.w), lamK()), a:null, ind, kind:'aip', label:`Grupo agregado por AIP (m = ${ex.length})`};
+}
+function viewMatrix(){
+  if(P.view === 'g' && P.experts.length > 1 && P.agg === 'aij') return {M:wgm(P.experts.map(e => e.M), lamK()), group:true, label:'Matriz agregada (AIJ)'};
+  let k = parseInt(P.view, 10); if(!(k >= 0 && k < P.experts.length)){ k = 0; P.view = '0'; }
+  return {M:P.experts[k].M, group:false, k, label:P.experts[k].name};
+}
+function finalCRText(F){ if(F.kind === 'aip') return 'CR individuais: ' + F.ind.map((a,k) => `${P.experts[k].name} ${f(a.CR,4)}`).join('; '); return 'CR = ' + f(F.a.CR,4); }
+function crStatus(F){ const n = nC(); if(F.kind === 'aip') return F.ind.every(a => a.CR == null || a.CR <= crLimit(n)); return F.a.CR == null || F.a.CR <= crLimit(n); }
+function clsResult(c){ if(!c.classes) return null; const a = A_(c.classes.M); const mx = Math.max(...a.w); return {a, score:a.w.map(v => v/mx)}; }
+function resizeCrit(n){
+  const old = nC();
+  while(P.criteria.length < n) P.criteria.push({name:'Critério ' + (P.criteria.length + 1), dir:'b', scale:'01', classes:null});
+  P.criteria.length = n;
+  P.experts.forEach(e => { const M = ident(n); for(let i=0;i<Math.min(n,old);i++) for(let j=0;j<Math.min(n,old);j++) M[i][j] = e.M[i][j]; e.M = M; });
+  if(P.clsSel >= n) P.clsSel = 0; if(P.oatM >= n) P.oatM = 0;
+}
+function setCell(M, i, j, v){ M[i][j] = v; M[j][i] = 1/v; }
+function record(tipo, quem, labels, M, i, j, oldV, newV){
+  const B = M.map(r => r.slice()); B[i][j] = oldV; B[j][i] = 1/oldV;
+  const n = M.length, crB = n > 2 ? A_(B).CR : null, crA = n > 2 ? A_(M).CR : null;
+  P.history.push({data:new Date().toISOString(), tipo, especialista:quem, par:`${labels[i]} × ${labels[j]}`, de:fr(oldV), para:fr(newV), cr_antes:crB, cr_depois:crA});
+}
+function invalidateMC(){ if(P.mc.res){ P.mc.res = null; } }
+
+/* ================= componentes ================= */
+function matrixInput(prefix, labels, M){
+  const n = labels.length;
+  let h = `<table class="m jm"><thead><tr><th class="rl">Linha ↓ · Coluna →</th>${labels.map((x,j) => `<th title="${esc(x)}">C${j+1}<span class="nm">${esc(x)}</span></th>`).join('')}</tr></thead><tbody>`;
+  for(let i=0;i<n;i++){
+    h += `<tr><td class="rl">C${i+1} · ${esc(labels[i])}</td>`;
+    for(let j=0;j<n;j++){
+      if(i === j){ h += '<td class="diag">1</td>'; continue; }
+      if(i > j){ h += `<td class="lower" data-lw="${prefix}-${i}-${j}">${frac(M[i][j]) || f(M[i][j],3)}</td>`; continue; }
+      const cur = frac(M[i][j]);
+      h += `<td><select data-mi="${prefix}" data-i="${i}" data-j="${j}" id="${prefix}-${i}-${j}" class="${domClass(M[i][j])}" aria-label="${esc(labels[i])} comparado a ${esc(labels[j])}">${OPTS.map(o => { const t = frac(o); return `<option value="${t}"${t === cur ? ' selected' : ''}>${t}</option>`; }).join('')}</select></td>`;
+    }
+    h += '</tr>';
+  }
+  return h + '</tbody></table>';
+}
+function markWorst(root, prefix, M){
+  if(M.length < 3) return;
+  const a = A_(M), s = a.CR != null && a.CR > crLimit(a.n) ? suggest(M, a, P.method, P.ri) : null;
+  $$(`select[data-mi="${prefix}"]`, root).forEach(el => { const i = +el.dataset.i, j = +el.dataset.j, td = el.parentElement; td.title = 'δ = ' + f(a.D[i][j], 2); td.classList.toggle('worst', !!(s && s.i === i && s.j === j)); });
+}
+function readJudgment(el, labels, i, j, v){
+  let t;
+  if(v > 1 + 1e-9) t = `<strong>${esc(labels[i])}</strong> é ${frac(v)}× mais importante que <strong>${esc(labels[j])}</strong> (${VERBAL[Math.round(v)]}).`;
+  else if(v < 1 - 1e-9) t = `<strong>${esc(labels[j])}</strong> é ${Math.round(1/v)}× mais importante que <strong>${esc(labels[i])}</strong> (${VERBAL[Math.round(1/v)]}). Célula = ${frac(v)}.`;
+  else t = `<strong>${esc(labels[i])}</strong> e <strong>${esc(labels[j])}</strong> têm igual importância (1).`;
+  el.innerHTML = t;
+}
+function barsHTML(w, labels, mc){
+  const order = w.map((_,i) => i).sort((a,b) => w[b] - w[a]);
+  const max = Math.max(...w, ...(mc ? mc.hi : [0]));
+  return order.map(i => `<div class="bar"><span class="nm" title="${esc(labels[i])}">${esc(labels[i])}</span><span class="track"><span class="fill" style="width:${(w[i]/max*100).toFixed(1)}%"></span>${mc ? `<span class="ci" style="left:${(mc.lo[i]/max*100).toFixed(1)}%;width:${((mc.hi[i]-mc.lo[i])/max*100).toFixed(1)}%"></span>` : ''}</span><span class="val">${f(w[i],3)}</span></div>`).join('');
+}
+function gaugeHTML(cr, n){
+  if(n < 3 || cr == null) return '<p class="note">Com 2 itens a matriz é consistente por construção (CR não se aplica).</p>';
+  const lim = crLimit(n), top = Math.max(lim*2, cr*1.15), pos = Math.min(100, cr/top*100), lp = lim/top*100;
+  return `<div class="gauge"><div class="row between"><span class="readout" style="border:none;padding:0"><span class="k">Razão de consistência</span><span class="v ${cr > lim ? 'crit-t' : 'ok-t'}">${f(cr,4)}</span></span>${cr <= lim ? `<span class="pill ok">Aceita (≤ ${f(lim,2)})</span>` : `<span class="pill crit">Rejeitada (&gt; ${f(lim,2)})</span>`}</div>
+    <div class="g-track" style="--lim:${lp.toFixed(1)}%"><span class="g-lim" style="left:${lp.toFixed(1)}%"></span><span class="g-mark" style="left:${pos.toFixed(1)}%"></span></div>
+    <div class="g-cap"><span>0</span><span>limite ${f(lim,2)}</span><span>${f(top,2)}</span></div></div>`;
+}
+function transHTML(M, labels){
+  const t = triads(M);
+  if(!t.length) return '<p class="note ok-t" style="margin-top:6px">Sem julgamentos circulares (transitividade ordinal respeitada).</p>';
+  return `<div class="alert crit" style="margin-top:6px"><strong>${t.length} ciclo(s) de preferência:</strong> ${t.slice(0,4).map(([a,b,c]) => `${esc(labels[a])} &gt; ${esc(labels[b])} &gt; ${esc(labels[c])} &gt; ${esc(labels[a])}`).join('; ')}${t.length > 4 ? '…' : ''}. Desfaça o ciclo antes de ajustar intensidades.</div>`;
+}
+function sugHTML(M, labels, canApply, key){
+  if(M.length < 3) return '';
+  const a = A_(M); const sg = a.CR != null && a.CR > crLimit(a.n) ? suggest(M, a, P.method, P.ri) : null;
+  if(!sg) return `<h3>Julgamento a revisar</h3><p class="note">${a.CR != null && a.CR <= crLimit(a.n) ? 'A matriz já está consistente. Revise apenas se algum julgamento não refletir sua avaliação.' : 'Nenhum ajuste de um único julgamento melhora a coerência.'}</p>`;
+  return `<h3>Julgamento a revisar</h3><p><strong>${esc(labels[sg.i])}</strong> × <strong>${esc(labels[sg.j])}</strong></p>
+    <div class="readouts"><div class="readout"><span class="k">Atual</span><span class="v">${fr(sg.cur)}</span></div><div class="readout"><span class="k">Sugerido</span><span class="v">${fr(sg.sug)}</span><span class="s">w<sub>i</sub>/w<sub>j</sub> = ${f(a.w[sg.i]/a.w[sg.j],3)}</span></div><div class="readout"><span class="k">CR simulado</span><span class="v">${f(sg.after.CR,4)}</span></div></div>
+    <p class="note">A sugestão nunca é aplicada sozinha: o julgamento é do especialista, e cada aceitação vai para o histórico.</p>
+    ${canApply ? `<div><button class="btn primary" type="button" data-apply="${key}" data-i="${sg.i}" data-j="${sg.j}" data-v="${sg.sug}">Aceitar sugestão</button></div>` : '<p class="note">Revise esse par nas matrizes individuais.</p>'}`;
+}
+function heatTable(D, n, labels, worst){
+  let mx = 0; for(let i=0;i<n;i++) for(let j=i+1;j<n;j++) mx = Math.max(mx, D[i][j]);
+  let h = `<table class="m"><thead><tr><th class="rl"></th>${labels.map((_,j) => `<th>C${j+1}</th>`).join('')}</tr></thead><tbody>`;
+  for(let i=0;i<n;i++){ h += `<tr><td class="rl">C${i+1}</td>`; for(let j=0;j<n;j++){ if(j <= i){ h += `<td class="diag">${j === i ? '—' : ''}</td>`; continue; } const p = Math.min(1, D[i][j]/Math.max(mx, .5)); h += `<td style="background:color-mix(in srgb,var(--crit) ${Math.round(p*55)}%,transparent)${worst && worst.i === i && worst.j === j ? ';outline:2px solid var(--crit);outline-offset:-2px' : ''}">${f(D[i][j],2)}</td>`; } h += '</tr>'; }
+  return h + '</tbody></table>';
+}
+
+/* ================= views ================= */
+let route = 'julgamentos';
+const VIEWS = ['projeto','variaveis','criterios','julgamentos','classes','resultados','incerteza','validacao','exportar','especialistas','testes','questionario'];
+function go(){
+  const h = (location.hash || '').slice(1); route = VIEWS.includes(h) ? h : 'julgamentos';
+  $$('.view').forEach(v => v.hidden = v.dataset.view !== route);
+  $$('#nav a').forEach(a => a.setAttribute('aria-current', a.getAttribute('href') === '#' + route ? 'page' : 'false'));
+  renderView(); try{ window.scrollTo(0, 0); }catch(e){}
+}
+function renderTop(){
+  $('#top-proj').textContent = P.nome + (P.example ? ' · dados ilustrativos' : '');
+  const F = finalResult(), ok = crStatus(F);
+  $('#top-cr').innerHTML = F.kind === 'aip' ? `<span class="pill ${ok ? 'ok' : 'crit'}">${ok ? 'Painel consistente' : 'Há matrizes inconsistentes'}</span>` : (F.a.CR == null ? '' : `<span class="pill ${ok ? 'ok' : 'crit'}">CR ${f(F.a.CR,3)}</span>`);
+  const dots = {sel: P.sel ? 'ok' : '', cr: ok ? 'ok' : 'crit', crit: nC() > 9 ? 'warn' : 'ok', cls: P.criteria.some(c => c.classes && c.classes.M.length > 2 && A_(c.classes.M).CR > crLimit(c.classes.M.length)) ? 'crit' : P.criteria.some(c => c.classes) ? 'ok' : '', mc: P.mc.res ? 'ok' : '', val: P.val ? (P.val.auc >= .7 ? 'ok' : 'warn') : '', exp: P.experts.length > 1 ? 'ok' : '', tests: TESTS_OK === true ? 'ok' : TESTS_OK === false ? 'crit' : ''};
+  $$('#nav .dot[data-d]').forEach(d => d.className = 'dot ' + (dots[d.dataset.d] || ''));
+}
+function renderView(){
+  renderTop();
+  ({projeto:vProjeto, variaveis:vVariaveis, criterios:vCriterios, julgamentos:vJulg, classes:vClasses, resultados:vResultados, incerteza:vIncerteza, validacao:vValidacao, exportar:vExportar, especialistas:vEspec, testes:() => {}, questionario:vQuestionario})[route]();
+}
+function renderAll(){ renderView(); }
+function changed(opts){ opts = opts || {}; if(!opts.keepMC) invalidateMC(); markDirty(); renderTop(); }
+
+/* ---- projetos ---- */
+function vProjeto(){
+  $('#p-name').value = P.nome; $('#p-author').value = P.author || '';
+  $('#p-store').textContent = ACC.mode === 'conta' ? 'Os projetos ficam salvos na sua conta Claude e acompanham você em outros dispositivos. Uma cópia também fica neste navegador.' : 'Os projetos estão salvos só neste navegador. Exporte o JSON de cada projeto como backup.';
+  const list = Object.values(REG.projects).sort((a,b) => (b.atualizadoEm || '').localeCompare(a.atualizadoEm || ''));
+  $('#p-list').innerHTML = list.map(p => {
+    const cur = p.id === P.id; const keep = P; P = p; let F; try{ F = finalResult(); }catch(e){ F = null; } P = keep;
+    const ok = F ? (F.kind === 'aip' ? F.ind.every(a => a.CR == null || a.CR <= crLimit(p.criteria.length)) : (F.a.CR == null || F.a.CR <= crLimit(p.criteria.length))) : true;
+    return `<div class="pcard${cur ? ' cur' : ''}"><div class="row between"><h3>${esc(p.nome)}</h3>${cur ? '<span class="pill plain neutral">Aberto</span>' : ''}</div>
+      <div class="meta"><span>${p.criteria.length} critérios</span><span>${p.experts.length} especialista(s)</span><span class="${ok ? 'ok-t' : 'crit-t'}">${F && F.a ? 'CR ' + f(F.a.CR,3) : ok ? 'consistente' : 'inconsistente'}</span><span>${esc((p.atualizadoEm || '').slice(0,10))}</span></div>
+      <div class="row">${cur ? '' : `<button class="btn sm primary" type="button" data-open="${p.id}">Abrir</button>`}<button class="btn sm danger" type="button" data-del="${p.id}"${list.length < 2 ? ' disabled' : ''}>Excluir</button></div></div>`;
+  }).join('');
+}
+function openProject(id){ REG.current = id; P = REG.projects[id]; saveLocal(); go(); }
+function addProject(p){ REG.projects[p.id] = p; REG.current = p.id; P = p; markDirty(); }
+$('#p-name').addEventListener('change', e => { P.nome = e.target.value.trim() || P.nome; changed({keepMC:true}); vProjeto(); });
+$('#p-author').addEventListener('input', e => { P.author = e.target.value; markDirty(); });
+$('#p-new').addEventListener('click', () => { addProject(blankProject()); location.hash = '#criterios'; toast('Projeto criado'); });
+$('#p-example').addEventListener('click', () => { addProject(exampleProject()); vProjeto(); renderTop(); toast('Projeto de exemplo criado'); });
+$('#p-dup').addEventListener('click', () => { const c = JSON.parse(JSON.stringify(P)); c.id = uidGen(); c.nome = P.nome + ' (cópia)'; c.criadoEm = new Date().toISOString(); addProject(normalizeProject(c)); vProjeto(); toast('Projeto duplicado'); });
+$('#p-list').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if(!b) return;
+  if(b.dataset.open){ openProject(b.dataset.open); toast('Projeto aberto'); return; }
+  if(b.dataset.del){
+    if(!b.dataset.armed){ b.dataset.armed = '1'; b.textContent = 'Confirmar exclusão'; setTimeout(() => { if(b.isConnected){ delete b.dataset.armed; b.textContent = 'Excluir'; } }, 4000); return; }
+    const id = b.dataset.del; delete REG.projects[id]; if(REG.current === id){ REG.current = Object.keys(REG.projects)[0]; P = REG.projects[REG.current]; }
+    saveLocal(); ACC.pending.delete(id);
+    if(ACC.mode === 'conta'){ try{ await ACC.db.collection('data/users/' + ACC.uid).doc(id).delete(); }catch(err){} }
+    vProjeto(); renderTop(); toast('Projeto excluído');
+  }
+});
+
+/* ---- seleção de variáveis ---- */
+let SEL = {T:null, inc:[], forced:[], stats:[]};
+const isIdLike = h => /^(id|fid|objectid|cat|x|y|lat|latitude|lon|long|longitude|xcoord|ycoord|ponto|point)$/i.test(String(h).trim());
+function sRead(txt){
+  try{
+    const T = parseTable(txt), n = T.body.length;
+    SEL = {T, inc:[], forced:[], stats:[]};
+    T.header.forEach((h,k) => {
+      const v = T.body.map(r => r[k]).filter(x => isFinite(x)), u = new Set(v).size, m = v.length ? sum(v)/v.length : NaN;
+      const sd = v.length > 1 ? Math.sqrt(sum(v.map(x => (x - m)**2))/(v.length - 1)) : 0;
+      const cat = v.length && u <= 8 && v.every(x => Number.isInteger(x));
+      const st = {n:v.length, m, sd, min:v.length ? Math.min(...v) : NaN, max:v.length ? Math.max(...v) : NaN, u, cat, num:v.length >= Math.max(3, n*0.5), id:isIdLike(h)};
+      SEL.stats.push(st); SEL.inc.push(st.num && !st.id && !cat && sd > 0); SEL.forced.push(false);
+    });
+    $('#s-read').textContent = `${n} pontos e ${T.header.length} colunas lidos.`;
+    vVariaveis();
+  }catch(e){ SEL.T = null; $('#s-read').innerHTML = `<span class="crit-t">${esc(e.message)}</span>`; vVariaveis(); }
+}
+function vVariaveis(){
+  const card = $('#s-cols-card');
+  if(SEL.T){
+    card.hidden = false; const T = SEL.T;
+    $('#s-n').textContent = `${T.body.length} pontos`;
+    $('#s-cols').innerHTML = `<table class="m"><thead><tr><th class="rl">Usar</th><th class="rl">Manter</th><th class="rl">Coluna</th><th>n válido</th><th>Média</th><th>DP</th><th>Mín.</th><th>Máx.</th><th>Valores únicos</th><th class="rl">Aviso</th></tr></thead><tbody>${T.header.map((h,k) => { const s = SEL.stats[k]; const warn = !s.num ? 'não numérica' : s.sd === 0 ? 'constante' : s.id ? 'parece ID ou coordenada' : s.cat ? 'parece categórica' : s.n < T.body.length ? (T.body.length - s.n) + ' ausentes' : ''; return `<tr><td class="rl"><input type="checkbox" data-inc="${k}" id="si-${k}"${SEL.inc[k] ? ' checked' : ''}${!s.num || s.sd === 0 ? ' disabled' : ''} aria-label="Usar ${esc(h)}"></td><td class="rl"><input type="checkbox" data-frc="${k}" id="sf-${k}"${SEL.forced[k] ? ' checked' : ''}${!SEL.inc[k] ? ' disabled' : ''} aria-label="Manter ${esc(h)} no modelo"></td><td class="rl">${esc(h)}</td><td>${s.n}</td><td>${f(s.m,3)}</td><td>${f(s.sd,3)}</td><td>${f(s.min,3)}</td><td>${f(s.max,3)}</td><td>${s.u}</td><td class="rl ${warn ? 'warn-t' : ''}">${warn}</td></tr>`; }).join('')}</tbody></table>`;
+    const k = SEL.inc.filter(Boolean).length, n = T.body.length;
+    $('#s-msg').innerHTML = k > 30 ? '<div class="alert crit">Selecione no máximo 30 variáveis.</div>' : n < 10*k ? `<div class="alert">Com ${k} variáveis, o ideal é ter pelo menos ${10*k} pontos (10 por variável). Resultados com poucos pontos são instáveis.</div>` : '';
+  } else card.hidden = true;
+  if(P.sel) $('#s-out').innerHTML = selOutHTML(P.sel); else $('#s-out').innerHTML = SEL.T ? '' : '<div class="card soft"><p class="note">Nenhuma análise neste projeto ainda. Cole os pontos acima ou carregue os dados de demonstração para ver como funciona.</p></div>';
+}
+$('#s-in').addEventListener('change', e => sRead(e.target.value));
+$('#s-file').addEventListener('change', e => { const file = e.target.files[0]; if(!file) return; const r = new FileReader(); r.onload = () => { $('#s-in').value = r.result; sRead(r.result); }; r.readAsText(file); });
+$('#s-cols').addEventListener('change', e => { const t = e.target; if(t.dataset.inc != null){ SEL.inc[+t.dataset.inc] = t.checked; if(!t.checked) SEL.forced[+t.dataset.inc] = false; vVariaveis(); } else if(t.dataset.frc != null) SEL.forced[+t.dataset.frc] = t.checked; });
+$('#s-demo').addEventListener('click', () => {
+  const rnd = mulberry32(11), g = () => { let s = 0; for(let i=0;i<6;i++) s += rnd(); return s - 3; }, L = ['ID;HAND;Altitude;Declividade;TWI;Dist_drenagem;Precipitacao;NDVI;Uso_terra'];
+  for(let i=1;i<=600;i++){
+    const z1 = g(), z2 = g(), z3 = g(), z4 = g(), z5 = g();
+    const hand = Math.max(0, 8 + 6*z1), alt = 40 + 9*hand + 25*g(), decl = Math.max(0, 9 + 6*z2 + 2*z1), twi = 11 - 0.45*decl - 0.12*hand + 1.1*g();
+    const dd = Math.max(0, 180 + 22*hand + 80*z3), prec = 1450 + 120*z4 + 30*z1, ndvi = Math.min(.95, Math.max(.05, .55 + .12*z5 - .02*z2)), uso = 1 + Math.floor(rnd()*5);
+    L.push([i, hand, alt, decl, twi, dd, prec, ndvi, uso].map((v,k) => k === 0 || k === 8 ? v : v.toFixed(k === 7 ? 3 : 2).replace('.', ',')).join(';'));
+  }
+  $('#s-in').value = L.join('\n'); sRead($('#s-in').value); toast('Dados de demonstração carregados (fictícios)');
+});
+$('#s-run').addEventListener('click', () => {
+  if(!SEL.T) sRead($('#s-in').value); if(!SEL.T) return;
+  const T = SEL.T, idx = SEL.inc.map((v,k) => v ? k : -1).filter(k => k >= 0);
+  if(idx.length < 2){ $('#s-msg').innerHTML = '<div class="alert crit">Selecione pelo menos 2 variáveis.</div>'; return; }
+  if(idx.length > 30){ $('#s-msg').innerHTML = '<div class="alert crit">Selecione no máximo 30 variáveis.</div>'; return; }
+  const rows = T.body.filter(r => idx.every(k => isFinite(r[k]))), n = rows.length;
+  if(n < idx.length + 3){ $('#s-msg').innerHTML = '<div class="alert crit">Há poucas linhas completas para essas variáveis.</div>'; return; }
+  const cols = idx.map(k => rows.map(r => r[k])), rk = cols.map(ranks), p = idx.length;
+  const rho = Array.from({length:p}, (_,i) => Array.from({length:p}, (_,j) => i === j ? 1 : 0));
+  const pv = Array.from({length:p}, () => Array(p).fill(0));
+  for(let i=0;i<p;i++) for(let j=i+1;j<p;j++){ const r = pearson(rk[i], rk[j]); rho[i][j] = rho[j][i] = r; pv[i][j] = pv[j][i] = pCor(r, n); }
+  const thrR = +$('#s-thr').value, thrV = +$('#s-vif').value, forced = idx.map(k => SEL.forced[k]);
+  const vif0 = vifOf(cols), res = selectVars(cols, rho, thrR, thrV, forced);
+  const vifF = idx.map((_,i) => res.vifFinal[i] ?? null);
+  P.sel = {data:today(), n, nNA:T.body.length - n, thrR, thrV, labels:idx.map(k => T.header[k]), rho, p:pv, vif0, vifF, keep:res.keep, removed:res.removed, log:res.log, forced};
+  markDirty(); renderTop(); vVariaveis(); toast('Análise concluída');
+});
+function selLogText(e, L){
+  const nm = i => L[i];
+  if(e.fase === 'correlação' && e.tipo === 'removida'){
+    const why = e.why === 'forçada' ? `${nm(e.other)} foi marcada para ser mantida` : e.why === 'vif' ? `${nm(e.drop)} tinha VIF maior (${f(e.vd,2)} contra ${f(e.vo,2)})` : `os VIF eram iguais e ${nm(e.drop)} tinha correlação média maior com as demais`;
+    return `Par mais correlacionado: ${nm(e.drop)} × ${nm(e.other)}, |ρ| = ${f(e.r,3)}. Removida <strong>${esc(nm(e.drop))}</strong> porque ${esc(why)}.`;
+  }
+  if(e.fase === 'correlação' && e.tipo === 'mantidas') return `${esc(nm(e.a))} × ${esc(nm(e.b))} têm |ρ| = ${f(e.r,3)}, mas as duas foram marcadas para ser mantidas. Justifique no texto.`;
+  if(e.fase === 'VIF' && e.tipo === 'removida') return `Removida <strong>${esc(nm(e.drop))}</strong> por ter o maior VIF (${f(e.vd,2)}) acima do limiar.`;
+  if(e.fase === 'VIF' && e.tipo === 'parou') return `Só restaram acima do limiar de VIF variáveis marcadas para ser mantidas (VIF máximo ${f(e.vmax,2)}). Justifique no texto.`;
+  return '';
+}
+function selOutHTML(S){
+  const L = S.labels, k = L.length, keepSet = new Set(S.keep);
+  const maxRhoKept = (() => { let m = 0; S.keep.forEach(i => S.keep.forEach(j => { if(i < j) m = Math.max(m, Math.abs(S.rho[i][j])); })); return m; })();
+  const maxVifKept = Math.max(...S.keep.map(i => S.vifF[i] ?? 1));
+  const partner = i => { let b = -1, r = 0; for(let j=0;j<k;j++) if(j !== i && Math.abs(S.rho[i][j]) > r){ r = Math.abs(S.rho[i][j]); b = j; } return {b, r}; };
+  const fv = v => v == null ? '—' : isFinite(v) ? f(v,2) : '∞';
+  const dec = i => { if(keepSet.has(i)) return '<span class="pill ok">Aceita</span>'; const r = S.removed[i]; return `<span class="pill crit">Removida</span>`; };
+  const why = i => { if(keepSet.has(i)) return S.forced[i] ? 'Mantida por decisão do pesquisador' : 'Abaixo dos dois limiares'; const r = S.removed[i]; return r.fase === 'correlação' ? `|ρ| = ${f(r.r,3)} com ${esc(L[r.com])}; VIF maior no par` : `VIF ${fv(r.vif)} acima de ${f(S.thrV,1)}`; };
+  const sig = p => p == null ? '' : p < .001 ? '***' : p < .01 ? '**' : p < .05 ? '*' : 'ns';
+  return `<div class="card">
+    <div class="row between"><h3>Variáveis aceitas para o modelo</h3><span class="note">limiares |ρ| ≤ ${f(S.thrR,1)} e VIF ≤ ${f(S.thrV,1)} · ${esc(S.data)}</span></div>
+    <div class="readouts"><div class="readout"><span class="k">Pontos usados</span><span class="v">${S.n}</span><span class="s">${S.nNA} linhas incompletas descartadas</span></div><div class="readout"><span class="k">Candidatas</span><span class="v">${k}</span></div><div class="readout"><span class="k">Aceitas</span><span class="v ok-t">${S.keep.length}</span></div><div class="readout"><span class="k">Removidas</span><span class="v crit-t">${k - S.keep.length}</span></div><div class="readout"><span class="k">Maior |ρ| entre aceitas</span><span class="v">${f(maxRhoKept,3)}</span></div><div class="readout"><span class="k">Maior VIF entre aceitas</span><span class="v">${fv(maxVifKept)}</span></div></div>
+    <div class="chips">${S.keep.map(i => `<span class="pill ok plain">${esc(L[i])}</span>`).join('')}${L.map((x,i) => keepSet.has(i) ? '' : `<span class="pill crit plain" style="text-decoration:line-through">${esc(x)}</span>`).join('')}</div>
+    <div class="row"><button class="btn primary" type="button" id="s-use"${S.keep.length < 3 || S.keep.length > 15 ? ' disabled' : ''}>Usar as ${S.keep.length} variáveis aceitas como critérios</button><span class="note">${S.keep.length < 3 ? 'O AHP precisa de pelo menos 3 critérios.' : S.keep.length > 15 ? 'O AHP aceita no máximo 15 critérios.' : 'Substitui os critérios do projeto e zera os julgamentos.'}</span></div>
+  </div>
+  <div class="card"><h3>Decisão por variável</h3><div class="scroll"><table class="m"><thead><tr><th class="rl">Variável</th><th>VIF inicial</th><th>Tolerância</th><th>Maior |ρ|</th><th class="rl">com</th><th>VIF final</th><th class="rl">Decisão</th><th class="rl">Motivo</th></tr></thead><tbody>${L.map((x,i) => { const pt = partner(i); return `<tr><td class="rl">${esc(x)}${S.forced[i] ? ' <span class="note">(manter)</span>' : ''}</td><td class="${S.vif0[i] > S.thrV ? 'crit-t' : ''}">${fv(S.vif0[i])}</td><td>${isFinite(S.vif0[i]) ? f(1/S.vif0[i],3) : '0'}</td><td class="${pt.r > S.thrR ? 'crit-t' : ''}">${f(pt.r,3)}</td><td class="rl">${pt.b >= 0 ? esc(L[pt.b]) : ''}</td><td>${fv(S.vifF[i])}</td><td class="rl">${dec(i)}</td><td class="rl" style="white-space:normal;min-width:16em">${why(i)}</td></tr>`; }).join('')}</tbody></table></div>
+    <p class="note">VIF<sub>j</sub> = 1/(1 − R²<sub>j</sub>), com R²<sub>j</sub> da regressão da variável j sobre as demais (valores originais; igual a <code>car::vif</code> e <code>usdm::vif</code> no R). Tolerância = 1/VIF. ρ de Spearman com postos médios para empates.</p></div>
+  <div class="grid2 even"><div class="card"><div class="row between"><h3>Correlação de Spearman</h3>${ACC.dl ? '<div class="row"><button class="btn sm" type="button" data-sfig="corr" data-fmt="svg">SVG</button><button class="btn sm" type="button" data-sfig="corr" data-fmt="png">PNG</button></div>' : ''}</div><div class="figure">${figCorr(S)}</div><p class="note">* p &lt; 0,05 · ** p &lt; 0,01 · *** p &lt; 0,001. Contorno: |ρ| acima do limiar.</p></div>
+    <div class="card"><div class="row between"><h3>VIF antes e depois da seleção</h3>${ACC.dl ? '<div class="row"><button class="btn sm" type="button" data-sfig="vif" data-fmt="svg">SVG</button><button class="btn sm" type="button" data-sfig="vif" data-fmt="png">PNG</button></div>' : ''}</div><div class="figure">${figVIF(S)}</div></div></div>
+  <div class="card"><h3>Passo a passo do procedimento</h3><p class="note">Naimi et al. (2014): primeiro, enquanto houver par com |ρ| acima do limiar, remove-se do par mais correlacionado a variável de maior VIF; depois, remove-se iterativamente a variável de maior VIF até que todas fiquem abaixo do limiar.</p>
+    ${S.log.length ? `<ol style="margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:6px;font-size:.88rem">${S.log.map(e => `<li>${selLogText(e, L)}</li>`).join('')}</ol>` : '<p class="ok-t">Nenhuma variável ultrapassou os limiares; todas seguem para o modelo.</p>'}</div>
+  <details class="panel"><summary><span class="step">ρ</span><h3>Matriz de Spearman com valores-p</h3><span class="peek">aproximação t, n − 2 gl</span></summary><div class="body"><div class="scroll"><table class="m"><thead><tr><th class="rl"></th>${L.map(x => `<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${L.map((x,i) => `<tr><td class="rl">${esc(x)}</td>${L.map((_,j) => i === j ? '<td class="diag">1</td>' : `<td class="${Math.abs(S.rho[i][j]) > S.thrR ? 'crit-t' : ''}">${f(S.rho[i][j],3)}<span class="dec">p ${S.p[i][j] < .001 ? '&lt; 0,001' : f(S.p[i][j],3)} ${sig(S.p[i][j])}</span></td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="note">Equivale a <code>cor.test(x, y, method = "spearman", exact = FALSE)</code> no R. Com muitos pontos, quase toda correlação é “significativa”; a decisão usa a magnitude |ρ|, não o valor-p.</p></div></details>`;
+}
+$('#s-out').addEventListener('click', e => {
+  const b = e.target.closest('button'); if(!b) return;
+  if(b.id === 's-use'){
+    if(!b.dataset.armed){ b.dataset.armed = '1'; b.textContent = 'Confirmar: substituir critérios e zerar julgamentos'; return; }
+    const S = P.sel, nm = S.keep.map(i => S.labels[i]), n = nm.length;
+    P.criteria = nm.map(name => ({name, dir:'b', scale:'pre', classes:null}));
+    P.experts.forEach(x => x.M = ident(n)); P.example = false; P.clsSel = 0; P.oatM = 0;
+    P.history.push({data:new Date().toISOString(), tipo:'critérios definidos pela seleção de variáveis', especialista:'—', par:nm.join(', '), de:'—', para:'—', cr_antes:null, cr_depois:null});
+    changed(); location.hash = '#criterios'; toast('Critérios definidos. Confira direção e escala de cada um.');
+  }
+  if(b.dataset.sfig){ const svg = b.dataset.sfig === 'corr' ? figCorr(P.sel) : figVIF(P.sel); saveFig(sanitize([P.nome])[0].toLowerCase() + '_' + (b.dataset.sfig === 'corr' ? 'spearman' : 'vif'), svg, b.dataset.fmt); }
+});
+
+/* ---- critérios ---- */
+function vCriterios(){
+  const n = nC();
+  $('#n-val').textContent = n; $('#n-minus').disabled = n <= 3; $('#n-plus').disabled = n >= 15;
+  $('#n-warn').innerHTML = n > 9 ? `<div class="alert">Com ${n} critérios são ${n*(n-1)/2} julgamentos. Saaty recomenda até 7 ± 2 por matriz; considere agrupar critérios.</div>` : '';
+  $('#crit-list').innerHTML = P.criteria.map((c,i) => `<div class="crit-row"><span class="ix">C${i+1}</span>
+    <input type="text" class="nm" id="cn-${i}" data-i="${i}" value="${esc(c.name)}" aria-label="Nome do critério ${i+1}">
+    <select class="d" id="cd-${i}" data-i="${i}" aria-label="Direção do critério ${i+1}"><option value="b"${c.dir === 'b' ? ' selected' : ''}>Benefício</option><option value="c"${c.dir === 'c' ? ' selected' : ''}>Custo</option></select>
+    <select class="s" id="cs-${i}" data-i="${i}" aria-label="Escala do raster ${i+1}"><option value="01"${c.scale === '01' ? ' selected' : ''}>Padronizado 0–1</option><option value="15"${c.scale === '15' ? ' selected' : ''}>Reclassificado 1–5</option><option value="pre"${c.scale === 'pre' ? ' selected' : ''}>Fuzzy 0–1 / já na direção certa</option></select></div>`).join('');
+  const ex = P.experts, e = ex[P.editing];
+  $('#exp-chips').innerHTML = ex.map((x,k) => `<button type="button" class="chip" data-k="${k}" aria-pressed="${k === P.editing}">${esc(x.name)}</button>`).join('') + '<button type="button" class="chip" data-add="1">+ Especialista</button>';
+  $('#exp-edit').innerHTML = `<div class="field"><label for="exp-name">Nome</label><input type="text" id="exp-name" value="${esc(e.name)}"></div>
+    <div class="field"><label for="exp-w">Peso no painel</label><input type="number" id="exp-w" min="0" step="0.1" value="${e.weight}"></div>
+    <button type="button" class="btn sm danger" id="exp-del"${ex.length < 2 ? ' disabled' : ''}>Remover especialista</button>`;
+  $('#exp-group').innerHTML = ex.length > 1 ? `<div class="field"><label for="sel-agg">Agregação do grupo</label><select id="sel-agg"><option value="aij"${P.agg === 'aij' ? ' selected' : ''}>AIJ: média geométrica dos julgamentos</option><option value="aip"${P.agg === 'aip' ? ' selected' : ''}>AIP: média geométrica das prioridades</option></select></div>
+    <p class="note" style="max-width:52ch">AIJ quando o painel atua como grupo (ex.: Delphi); AIP quando os especialistas julgam de forma independente (Forman &amp; Peniwati, 1998).</p>` : '<p class="note">Com mais de um especialista, o app agrega as matrizes por AIJ ou AIP. Para coletar respostas a distância, use o painel de especialistas.</p>';
+}
+$('#crit-list').addEventListener('input', e => { const t = e.target; if(!t.classList.contains('nm')) return; P.criteria[+t.dataset.i].name = t.value; markDirty(); renderTop(); });
+$('#crit-list').addEventListener('change', e => { const t = e.target, i = +t.dataset.i; if(t.classList.contains('d')) P.criteria[i].dir = t.value; else if(t.classList.contains('s')) P.criteria[i].scale = t.value; else return; changed({keepMC:true}); });
+$('#n-minus').addEventListener('click', () => { if(nC() > 3){ resizeCrit(nC() - 1); changed(); vCriterios(); } });
+$('#n-plus').addEventListener('click', () => { if(nC() < 15){ resizeCrit(nC() + 1); changed(); vCriterios(); } });
+$('#exp-chips').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; if(b.dataset.add){ P.experts.push({name:'Especialista ' + (P.experts.length + 1), weight:1, M:ident(nC())}); P.editing = P.experts.length - 1; if(P.agg === 'aij') P.view = 'g'; changed(); } else P.editing = +b.dataset.k; vCriterios(); });
+$('#exp-edit').addEventListener('change', e => { const t = e.target, x = P.experts[P.editing]; if(t.id === 'exp-name'){ x.name = t.value.trim() || x.name; markDirty(); vCriterios(); } if(t.id === 'exp-w'){ x.weight = Math.max(0, +t.value || 0); changed(); } });
+$('#exp-edit').addEventListener('click', e => { if(e.target.id !== 'exp-del' || P.experts.length < 2) return; const b = e.target; if(!b.dataset.armed){ b.dataset.armed = '1'; b.textContent = 'Confirmar remoção'; return; } P.experts.splice(P.editing, 1); P.editing = 0; P.view = P.experts.length > 1 && P.agg === 'aij' ? 'g' : '0'; changed(); vCriterios(); });
+$('#exp-group').addEventListener('change', e => { if(e.target.id === 'sel-agg'){ P.agg = e.target.value; P.view = P.agg === 'aij' ? 'g' : '0'; changed(); } });
+
+/* ---- julgamentos ---- */
+function vJulg(){
+  $('#j-experts').innerHTML = P.experts.map((x,k) => `<button type="button" class="chip" data-k="${k}" aria-pressed="${k === P.editing}">${esc(x.name)}</button>`).join('');
+  $('#j-matrix').innerHTML = matrixInput('crit', names(), P.experts[P.editing].M);
+  jSide();
+}
+function jSide(){
+  const M = P.experts[P.editing].M, a = A_(M), lab = names();
+  markWorst($('#j-matrix'), 'crit', M);
+  $('#j-bars').innerHTML = barsHTML(a.w, lab);
+  $('#j-gauge').innerHTML = gaugeHTML(a.CR, a.n) + `<p class="note" style="margin-top:8px">λ<sub>max</sub> ${f(a.lam,4)} · CI ${f(a.CI,4)} · RI ${f(a.RI, P.ri === 'al' ? 4 : 2)} · GCI ${f(a.GCI,4)}</p>`;
+  $('#j-trans').innerHTML = transHTML(M, lab);
+  $('#j-sug').innerHTML = sugHTML(M, lab, true, 'crit');
+}
+$('#j-experts').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; P.editing = +b.dataset.k; vJulg(); });
+$('#scalebar').innerHTML = [9,8,7,6,5,4,3,2,1,2,3,4,5,6,7,8,9].map((v,i) => i === 8 ? '<span class="mid">1</span>' : `<span class="${i < 8 ? 'l' : 'r'}" style="--a:${Math.round(8 + (v - 1)*5.5)}%">${v}</span>`).join('');
+
+/* edição de qualquer matriz (delegação global) */
+document.addEventListener('change', e => {
+  const t = e.target; if(t.tagName !== 'SELECT' || !t.dataset.mi) return;
+  const pre = t.dataset.mi, i = +t.dataset.i, j = +t.dataset.j, v = parseVal(t.value);
+  let M, labels, quem, read;
+  if(pre === 'crit'){ M = P.experts[P.editing].M; labels = names(); quem = P.experts[P.editing].name; read = $('#j-read'); }
+  else if(pre === 'cls'){ const c = P.criteria[P.clsSel]; M = c.classes.M; labels = c.classes.items.map(x => x.name); quem = 'Classes de ' + c.name; read = $('#c-read'); }
+  else if(pre === 'q'){ M = Q.M; labels = Q.labels; read = $('#q-read'); }
+  else return;
+  const old = M[i][j]; setCell(M, i, j, v); t.className = domClass(v);
+  const lw = document.querySelector(`[data-lw="${pre}-${j}-${i}"]`); if(lw) lw.textContent = frac(1/v);
+  if(read) readJudgment(read, labels, i, j, v);
+  if(pre === 'q'){ qSide(); return; }
+  P.example = false;
+  if(Math.abs(old - v) > 1e-12) record('edição', quem, labels, M, i, j, old, v);
+  changed();
+  if(pre === 'crit') jSide(); else cSide();
+});
+document.addEventListener('focusin', e => {
+  const t = e.target; if(t.tagName !== 'SELECT' || !t.dataset.mi) return;
+  const pre = t.dataset.mi, i = +t.dataset.i, j = +t.dataset.j;
+  if(pre === 'crit') readJudgment($('#j-read'), names(), i, j, P.experts[P.editing].M[i][j]);
+  else if(pre === 'cls'){ const c = P.criteria[P.clsSel]; readJudgment($('#c-read'), c.classes.items.map(x => x.name), i, j, c.classes.M[i][j]); }
+  else if(pre === 'q') readJudgment($('#q-read'), Q.labels, i, j, Q.M[i][j]);
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-apply]'); if(!b) return;
+  const i = +b.dataset.i, j = +b.dataset.j, v = +b.dataset.v, key = b.dataset.apply;
+  if(key === 'q'){ setCell(Q.M, i, j, v); $('#q-matrix').innerHTML = matrixInput('q', Q.labels, Q.M); qSide(); return; }
+  let M, labels, quem;
+  if(key === 'crit'){ M = P.experts[P.editing].M; labels = names(); quem = P.experts[P.editing].name; }
+  else if(key === 'cls'){ const c = P.criteria[P.clsSel]; M = c.classes.M; labels = c.classes.items.map(x => x.name); quem = 'Classes de ' + c.name; }
+  else if(key.startsWith('view')){ const k = +key.slice(4); M = P.experts[k].M; labels = names(); quem = P.experts[k].name; }
+  const old = M[i][j]; setCell(M, i, j, v); record('sugestão aceita', quem, labels, M, i, j, old, v); P.example = false; changed();
+  renderView(); toast('Sugestão aplicada e registrada no histórico');
+});
+
+/* ---- classes ---- */
+function vClasses(){
+  $('#c-crit').innerHTML = P.criteria.map((c,k) => `<button type="button" class="chip" data-k="${k}" aria-pressed="${k === P.clsSel}">${esc(c.name)}${c.classes ? ' ·  ' + c.classes.items.length : ''}</button>`).join('');
+  const c = P.criteria[P.clsSel];
+  if(!c.classes){
+    $('#c-body').innerHTML = `<div class="card"><h3>${esc(c.name)} ainda não tem classes ponderadas</h3><p class="note">Sem classes, o raster entra contínuo na equação (padronizado e, se for custo, invertido). Com classes, ele é reclassificado pelos pesos locais que você definir aqui.</p><div><button class="btn primary" type="button" id="c-enable">Criar classes para ${esc(c.name)}</button></div></div>`;
+  } else {
+    const it = c.classes.items;
+    $('#c-body').innerHTML = `<div class="grid2"><div class="card">
+      <div class="row between"><h3>Classes de ${esc(c.name)}</h3><button class="btn sm danger" type="button" id="c-disable">Remover classes</button></div>
+      <p class="note">Defina os limites de cada classe na unidade do raster (mínimo incluído, máximo excluído). Ordene da mais à menos suscetível ou como preferir.</p>
+      <div class="crit-list" id="c-items">${it.map((x,k) => `<div class="cls-row"><span class="ix" style="font-family:var(--f-mono);font-size:.8rem;color:var(--muted)">K${k+1}</span><input class="nm" type="text" id="ci-n-${k}" data-k="${k}" data-f="name" value="${esc(x.name)}" aria-label="Nome da classe ${k+1}"><input type="number" step="any" id="ci-a-${k}" data-k="${k}" data-f="min" value="${x.min}" aria-label="Mínimo da classe ${k+1}"><input type="number" step="any" id="ci-b-${k}" data-k="${k}" data-f="max" value="${x.max}" aria-label="Máximo da classe ${k+1}"><button class="btn sm rm" type="button" data-rm="${k}"${it.length <= 2 ? ' disabled' : ''} aria-label="Remover classe ${k+1}">−</button></div>`).join('')}</div>
+      <div><button class="btn sm" type="button" id="c-add"${it.length >= 12 ? ' disabled' : ''}>+ Classe</button></div>
+      <div class="scroll" id="c-matrix">${matrixInput('cls', it.map(x => x.name), c.classes.M)}</div>
+      <div class="jread" id="c-read">Na linha está a classe que você compara com a da coluna, quanto à suscetibilidade.</div>
+    </div><div style="display:flex;flex-direction:column;gap:18px;min-width:0"><div class="card"><h3>Pesos locais e globais</h3><div class="scroll" id="c-w"></div></div><div class="card"><h3>Consistência</h3><div id="c-gauge"></div><div id="c-trans"></div></div><div class="card" id="c-sug"></div></div></div>`;
+    cSide();
+  }
+  cGlobal();
+}
+function cSide(){
+  const c = P.criteria[P.clsSel]; if(!c.classes) return;
+  const M = c.classes.M, lab = c.classes.items.map(x => x.name), r = clsResult(c), wc = finalResult().w[P.clsSel];
+  markWorst($('#c-matrix'), 'cls', M);
+  $('#c-w').innerHTML = `<table class="m"><thead><tr><th class="rl">Classe</th><th>Peso local</th><th>Nota 0–1</th><th>Peso global</th></tr></thead><tbody>${lab.map((x,k) => `<tr><td class="rl">${esc(x)}</td><td>${f(r.a.w[k],4)}</td><td>${f(r.score[k],3)}</td><td>${f(wc*r.a.w[k],4)}</td></tr>`).join('')}</tbody></table><p class="note" style="margin-top:8px">Peso do critério: ${f(wc,4)}. Nota 0–1 = peso local ÷ maior peso local (valor usado na reclassificação).</p>`;
+  $('#c-gauge').innerHTML = gaugeHTML(r.a.CR, r.a.n);
+  $('#c-trans').innerHTML = M.length > 2 ? transHTML(M, lab) : '';
+  $('#c-sug').innerHTML = sugHTML(M, lab, true, 'cls') || '<p class="note">Com 2 classes não há inconsistência possível.</p>';
+  cGlobal();
+}
+function cGlobal(){
+  const F = finalResult(), rows = [];
+  P.criteria.forEach((c,i) => { const r = clsResult(c); if(!r) rows.push(`<tr><td class="rl">${esc(c.name)}</td><td class="rl" style="color:var(--muted)">contínuo</td><td>${f(F.w[i],4)}</td><td>—</td><td>${f(F.w[i],4)}</td></tr>`); else c.classes.items.forEach((x,k) => rows.push(`<tr><td class="rl">${k ? '' : esc(c.name)}</td><td class="rl">${esc(x.name)}</td><td>${k ? '' : f(F.w[i],4)}</td><td>${f(r.a.w[k],4)}</td><td>${f(F.w[i]*r.a.w[k],4)}</td></tr>`)); });
+  $('#c-global').innerHTML = `<table class="m"><thead><tr><th class="rl">Critério</th><th class="rl">Classe</th><th>Peso do critério</th><th>Peso local</th><th>Peso global</th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
+}
+$('#c-crit').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; P.clsSel = +b.dataset.k; vClasses(); });
+$('#c-body').addEventListener('click', e => {
+  const t = e.target.closest('button'); if(!t) return; const c = P.criteria[P.clsSel];
+  if(t.id === 'c-enable'){ c.classes = {items:[{name:'Classe 1',min:0,max:1},{name:'Classe 2',min:1,max:2},{name:'Classe 3',min:2,max:3}], M:ident(3)}; changed(); vClasses(); }
+  else if(t.id === 'c-disable'){ if(!t.dataset.armed){ t.dataset.armed = '1'; t.textContent = 'Confirmar remoção'; return; } c.classes = null; changed(); vClasses(); }
+  else if(t.id === 'c-add'){ const it = c.classes.items, n = it.length, last = it[n-1]; it.push({name:'Classe ' + (n+1), min:last.max, max:last.max + (last.max - last.min || 1)}); const M = ident(n+1); for(let i=0;i<n;i++) for(let j=0;j<n;j++) M[i][j] = c.classes.M[i][j]; c.classes.M = M; changed(); vClasses(); }
+  else if(t.dataset.rm != null){ const k = +t.dataset.rm; c.classes.items.splice(k,1); c.classes.M = c.classes.M.filter((_,i) => i !== k).map(r => r.filter((_,j) => j !== k)); changed(); vClasses(); }
+});
+$('#c-body').addEventListener('change', e => {
+  const t = e.target; if(t.dataset.f == null) return; const c = P.criteria[P.clsSel], x = c.classes.items[+t.dataset.k];
+  if(t.dataset.f === 'name'){ x.name = t.value.trim() || x.name; markDirty(); vClasses(); } else { x[t.dataset.f] = Number(t.value); markDirty(); }
+});
+
+/* ---- resultados ---- */
+function vResultados(){
+  const ex = P.experts, vs = $('#sel-view');
+  let opts = ex.map((x,k) => `<option value="${k}">${esc(x.name)}</option>`).join('');
+  if(ex.length > 1 && P.agg === 'aij') opts = '<option value="g">Matriz agregada do grupo (AIJ)</option>' + opts;
+  vs.innerHTML = opts; viewMatrix(); vs.value = P.view; $('#sel-method').value = P.method; $('#sel-ri').value = P.ri;
+  const F = finalResult(), V = viewMatrix(), M = V.M, a = A_(M), n = a.n, lab = names();
+  $('#r-src').textContent = `${F.label} · ${METHOD[P.method]}`;
+  $('#r-bars').innerHTML = barsHTML(F.w, lab, P.mc.res);
+  if(P.mc.res) $('#r-src').textContent += ' · barras pretas: IC 95% do Monte Carlo';
+  $('#r-gauge').innerHTML = gaugeHTML(a.CR, n);
+  $('#r-read').innerHTML = `<div class="readout"><span class="k">λ<sub>max</sub></span><span class="v">${f(a.lam,4)}</span></div><div class="readout"><span class="k">CI</span><span class="v">${f(a.CI,4)}</span></div><div class="readout"><span class="k">RI<sub>${n}</sub></span><span class="v">${f(a.RI, P.ri === 'al' ? 4 : 2)}</span><span class="s">${RI_SRC[P.ri]}</span></div><div class="readout"><span class="k">GCI</span><span class="v ${a.GCI > gciLimit(n) ? 'crit-t' : ''}">${f(a.GCI,4)}</span><span class="s">limite ${f(gciLimit(n),2)}</span></div>`;
+  $('#r-trans').innerHTML = transHTML(M, lab);
+  const mtab = (X, opt) => { opt = opt || {}; let h = `<table class="m"><thead><tr><th class="rl"></th>${lab.map((_,j) => `<th>C${j+1}</th>`).join('')}</tr></thead><tbody>`; X.forEach((r,i) => { h += `<tr><td class="rl">C${i+1} · ${esc(lab[i])}</td>${r.map((v,j) => `<td class="${i === j ? 'diag' : ''}">${opt.dec ? f(v,4) : (frac(v) ? `${frac(v)}<span class="dec">${f(v,4)}</span>` : f(v,4))}</td>`).join('')}</tr>`; }); if(opt.sums) h += `<tr class="sum"><td class="rl">${opt.sl}</td>${opt.sums.map(v => `<td>${f(v,4)}</td>`).join('')}</tr>`; return h + '</tbody></table>'; };
+  const meths = ['ev','ari','geo'], rk = rankOf(a.w);
+  let p4 = `<table class="m"><thead><tr><th class="rl">Critério</th>${meths.map(m => `<th class="${m === P.method ? 'sel' : ''}">${METHOD_SHORT[m]}</th>`).join('')}<th>%</th><th>Posição</th></tr></thead><tbody>`;
+  for(let i=0;i<n;i++) p4 += `<tr><td class="rl">C${i+1} · ${esc(lab[i])}</td>${meths.map(m => `<td class="${m === P.method ? 'sel' : ''}">${f(a.W[m][i],4)}</td>`).join('')}<td>${f(a.w[i]*100,1)}</td><td>${rk[i]+1}º</td></tr>`;
+  p4 += '</tbody></table>';
+  let p5 = `<table class="m"><thead><tr><th class="rl">Critério</th><th>(A·w)<sub>i</sub></th><th>w<sub>i</sub></th><th>CV<sub>i</sub></th></tr></thead><tbody>`;
+  for(let i=0;i<n;i++) p5 += `<tr><td class="rl">C${i+1} · ${esc(lab[i])}</td><td>${f(a.Aw[i],4)}</td><td>${f(a.w[i],4)}</td><td>${f(a.CV[i],4)}</td></tr>`;
+  p5 += `<tr class="sum"><td class="rl">λ<sub>max</sub></td><td></td><td></td><td>${f(a.lam,4)}</td></tr></tbody></table>`;
+  const sg = a.CR != null && a.CR > crLimit(n) ? suggest(M, a, P.method, P.ri) : null;
+  const div = P.experts.length > 1 ? (() => { const D = lab.map((_,i) => lab.map((_,j) => { const v = P.experts.map(e => Math.log(e.M[i][j])), m = sum(v)/v.length; return Math.sqrt(sum(v.map(x => (x-m)**2))/v.length); })); return `<h3>Divergência entre especialistas</h3><p class="note">Desvio-padrão de ln(a<sub>ij</sub>) entre especialistas.</p><div class="scroll">${heatTable(D, n, lab)}</div>`; })() : '';
+  const panel = (k, title, peek, formula, body, open) => `<details class="panel"${open ? ' open' : ''}><summary><span class="step">${k}</span><h3>${title}</h3><span class="peek">${peek}</span></summary><div class="body"><p class="formula">${formula}</p>${body}</div></details>`;
+  $('#r-panels').innerHTML =
+    panel(1, 'Matriz de julgamentos A', esc(V.label), 'a<sub>ii</sub> = 1 · a<sub>ji</sub> = 1/a<sub>ij</sub> · S<sub>j</sub> = Σ<sub>i</sub> a<sub>ij</sub>', `<div class="scroll">${mtab(M, {sums:a.S, sl:'S<sub>j</sub>'})}</div>`) +
+    panel(2, 'Matriz normalizada N', 'colunas somam 1', 'n<sub>ij</sub> = a<sub>ij</sub> / S<sub>j</sub>', `<div class="scroll">${mtab(a.N, {dec:true, sums:colSums(a.N), sl:'Σ'})}</div>`) +
+    panel(3, 'Vetor de prioridades w', METHOD_SHORT[P.method] + ' · ' + a.it + ' iterações', 'EV: w<sup>(k+1)</sup> = A·w<sup>(k)</sup>/‖A·w<sup>(k)</sup>‖₁ · Aritmética: (1/n) Σ<sub>j</sub> n<sub>ij</sub> · RGMM: (Π<sub>j</sub> a<sub>ij</sub>)<sup>1/n</sup>', `<div class="scroll">${p4}</div><p class="note">Método das potências: ${a.it} iterações, tolerância 1e-12. A coluna destacada é a usada nos demais cálculos.</p>`) +
+    panel(4, 'Soma ponderada e λ<sub>max</sub>', 'λmax ' + f(a.lam,4), 'CV<sub>i</sub> = (A·w)<sub>i</sub>/w<sub>i</sub> · λ<sub>max</sub> = (1/n) Σ CV<sub>i</sub>', `<div class="scroll">${p5}</div><p class="note">λmax com cada método: EV ${f(a.lams.ev,4)} · Aritmética ${f(a.lams.ari,4)} · RGMM ${f(a.lams.geo,4)}.</p>`) +
+    panel(5, 'Consistência', a.CR == null ? '—' : 'CR ' + f(a.CR,4), 'CI = (λ<sub>max</sub> − n)/(n − 1) · CR = CI/RI<sub>n</sub> · GCI = 2/((n−1)(n−2)) Σ ln²(a<sub>ij</sub>w<sub>j</sub>/w<sub>i</sub>)', `<p>${a.CR == null ? '' : a.CR <= crLimit(n) ? `Matriz <strong>aceita</strong>: CR = ${f(a.CR,4)} (${f(a.CR*100,1)}%) não ultrapassa ${f(crLimit(n),2)} para n = ${n} (Saaty, 1994).` : `Matriz <strong>rejeitada</strong>: CR = ${f(a.CR,4)} ultrapassa ${f(crLimit(n),2)}.`} RI de ${RI_SRC[P.ri]}.</p>`) +
+    panel(6, 'Inconsistência local', sg ? 'revisar ' + esc(lab[sg.i]) + ' × ' + esc(lab[sg.j]) : 'sem ajuste necessário', 'ε<sub>ij</sub> = a<sub>ij</sub>·w<sub>j</sub>/w<sub>i</sub> · δ<sub>ij</sub> = |ln ε<sub>ij</sub>|', `<div class="grid2 even"><div class="scroll">${heatTable(a.D, n, lab, sg)}</div><div>${sugHTML(M, lab, !V.group, 'view' + (V.k ?? 0))}</div></div>${div}`, !!sg);
+  $('#hist').innerHTML = P.history.length ? P.history.slice().reverse().map(h => `<div><span class="t">${esc(h.data.slice(5,16).replace('T',' '))}</span><span>${esc(h.tipo)} · ${esc(h.especialista)} · ${esc(h.par)}: ${esc(h.de)} → ${esc(h.para)}</span><span class="c">CR ${f(h.cr_antes,4)} → ${f(h.cr_depois,4)}</span></div>`).join('') : '<p class="note">Nenhuma alteração registrada ainda.</p>';
+}
+$('#sel-view').addEventListener('change', e => { P.view = e.target.value; markDirty(); vResultados(); });
+$('#sel-method').addEventListener('change', e => { P.method = e.target.value; changed(); vResultados(); });
+$('#sel-ri').addEventListener('change', e => { P.ri = e.target.value; changed({keepMC:true}); vResultados(); });
+
+/* ---- incerteza ---- */
+const levels = () => P.ext ? [-50,-45,-40,-35,-30,-25,-20,-15,-10,-5,5,10,15,20,25,30,35,40,45,50] : [-20,-10,10,20];
+function vIncerteza(){
+  $('#mc-n').value = String(P.mc.iter); $('#mc-k').value = String(P.mc.steps); $('#mc-seed').value = P.mc.seed; $('#chk-ext').checked = !!P.ext;
+  renderMC();
+  const F = finalResult(), w = F.w, lab = names(), L = levels();
+  let h = `<table class="m"><thead><tr><th class="rl">Critério variado</th><th>w base</th>${L.map(p => `<th>${p > 0 ? '+' : ''}${p}%</th>`).join('')}<th>Inverte o ranking em</th></tr></thead><tbody>`;
+  w.forEach((v,m) => { h += `<tr><td class="rl">${esc(lab[m])}</td><td>${f(v,3)}</td>`; L.forEach(p => { const x = scen(w, m, p/100); if(!x){ h += '<td class="diag">—</td>'; return; } const rc = rankChanges(w, x); h += `<td${rc ? ' class="warn-t"' : ''}>${f(x[m],3)}${rc ? `<span class="dec">${rc} troca${rc > 1 ? 's' : ''}</span>` : ''}</td>`; }); const inv = inversion(w, m); h += `<td>${inv == null ? '<span class="ok-t">nenhuma até ±99%</span>' : `<span class="${Math.abs(inv) <= 20 ? 'crit-t' : ''}">${inv > 0 ? '+' : ''}${inv}%</span>`}</td></tr>`; });
+  $('#sens').innerHTML = h + '</tbody></table>';
+  $('#oat-m').innerHTML = lab.map((x,k) => `<option value="${k}"${k === P.oatM ? ' selected' : ''}>${esc(x)}</option>`).join('');
+  $('#oat-fig').innerHTML = figOAT(w, P.oatM, lab);
+}
+function renderMC(){
+  const r = P.mc.res, lab = names(); if(!r){ $('#mc-out').innerHTML = '<p class="note">Ainda não executada para os julgamentos atuais. Qualquer alteração nos julgamentos invalida o resultado anterior.</p>'; return; }
+  const rk = rankOf(r.base);
+  $('#mc-out').innerHTML = `<div class="readouts"><div class="readout"><span class="k">Ranking idêntico</span><span class="v">${f(r.pSame*100,1)}%</span><span class="s">das simulações</span></div><div class="readout"><span class="k">1º lugar mantido</span><span class="v">${f(r.pTop*100,1)}%</span><span class="s">${esc(lab[rk.indexOf(0)])}</span></div><div class="readout"><span class="k">Matrizes com CR ok</span><span class="v">${f(r.pCR*100,1)}%</span><span class="s">após perturbação</span></div></div>
+  <div class="scroll"><table class="m"><thead><tr><th class="rl">Critério</th><th>w</th><th>Média</th><th>DP</th><th>IC 95%</th><th>Mantém a posição</th></tr></thead><tbody>${r.base.map((v,i) => `<tr><td class="rl">${esc(lab[i])}</td><td>${f(v,4)}</td><td>${f(r.mean[i],4)}</td><td>${f(r.sd[i],4)}</td><td>${f(r.lo[i],3)} – ${f(r.hi[i],3)}</td><td class="${r.pKeep[i] < .5 ? 'warn-t' : ''}">${f(r.pKeep[i]*100,1)}%</td></tr>`).join('')}</tbody></table></div>
+  <div class="figure">${figWeights(r.base, lab, r)}</div>
+  <p class="note">${r.iter} iterações, perturbação de ±${r.steps} passo(s), semente ${r.seed}. Com a mesma semente o resultado se repete exatamente.</p>`;
+}
+$('#mc-run').addEventListener('click', async () => {
+  const iter = +$('#mc-n').value, steps = +$('#mc-k').value, seed = Math.floor(+$('#mc-seed').value) || 1;
+  Object.assign(P.mc, {iter, steps, seed});
+  const Ms = P.experts.map(e => e.M), lam = lamK(), rnd = mulberry32(seed), samples = []; let ok = 0;
+  const btn = $('#mc-run'), prog = $('#mc-prog'); btn.disabled = true; prog.hidden = false;
+  for(let t=0;t<iter;t++){
+    const Ps = Ms.map(M => perturb(M, steps, rnd)); samples.push(modelWeights(Ps, lam, P.agg, P.method)); if(modelCROk(Ps, lam, P.agg, P.method, P.ri)) ok++;
+    if(t % 250 === 249){ $('i', prog).style.width = ((t+1)/iter*100).toFixed(0) + '%'; await new Promise(r => setTimeout(r, 0)); }
+  }
+  P.mc.res = Object.assign(mcSummarize(modelWeights(Ms, lam, P.agg, P.method), samples, ok, iter), {steps, seed, method:P.method});
+  btn.disabled = false; prog.hidden = true; $('i', prog).style.width = '0';
+  markDirty(); renderTop(); renderMC(); toast('Simulação concluída');
+});
+$('#chk-ext').addEventListener('change', e => { P.ext = e.target.checked; markDirty(); vIncerteza(); });
+$('#oat-m').addEventListener('change', e => { P.oatM = +e.target.value; markDirty(); $('#oat-fig').innerHTML = figOAT(finalResult().w, P.oatM, names()); });
+
+/* ---- validação ---- */
+let VAL = {T:null};
+function vValidacao(){ if(P.val && !VAL.T) $('#v-out').innerHTML = valSummaryHTML(P.val, null); }
+function vMap(){
+  const T = VAL.T; if(!T){ $('#v-map').innerHTML = ''; return; }
+  const bin = T.header.map((_,k) => T.body.every(r => r[k] === 0 || r[k] === 1));
+  const yk = bin.indexOf(true), sk = T.header.findIndex((h,k) => !bin[k] && T.body.every(r => isFinite(r[k])));
+  const opt = sel => T.header.map((h,k) => `<option value="${k}"${k === sel ? ' selected' : ''}>${esc(h)}</option>`).join('');
+  $('#v-map').innerHTML = `<div class="field"><label for="v-s">Coluna do índice AHP</label><select id="v-s">${opt(sk)}</select></div><div class="field"><label for="v-y">Coluna 0/1 (1 = ocorrência)</label><select id="v-y">${opt(yk)}</select></div><span class="note">${T.body.length} linhas lidas</span>`;
+}
+function vRead(txt){ try{ VAL.T = parseTable(txt); $('#v-msg').innerHTML = ''; vMap(); }catch(e){ VAL.T = null; $('#v-map').innerHTML = ''; $('#v-msg').innerHTML = `<div class="alert crit">${esc(e.message)}</div>`; } }
+$('#v-in').addEventListener('change', e => vRead(e.target.value));
+$('#v-file').addEventListener('change', e => { const file = e.target.files[0]; if(!file) return; const r = new FileReader(); r.onload = () => { $('#v-in').value = r.result; vRead(r.result); }; r.readAsText(file); });
+$('#v-sample').addEventListener('click', () => {
+  const rnd = mulberry32(7), L = ['indice;evento'];
+  for(let i=0;i<120;i++){ const s = Math.min(1, Math.max(0, .62 + (rnd() + rnd() + rnd() - 1.5)*.32)); L.push(s.toFixed(3).replace('.', ',') + ';1'); }
+  for(let i=0;i<400;i++){ const s = Math.min(1, Math.max(0, .38 + (rnd() + rnd() + rnd() - 1.5)*.36)); L.push(s.toFixed(3).replace('.', ',') + ';0'); }
+  $('#v-in').value = L.join('\n'); vRead($('#v-in').value); toast('Dados de demonstração carregados (não são do seu estudo)');
+});
+$('#v-run').addEventListener('click', () => {
+  if(!VAL.T) vRead($('#v-in').value); if(!VAL.T) return;
+  const sk = +$('#v-s').value, yk = +$('#v-y').value;
+  const rows = VAL.T.body.map(r => ({s:r[sk], y:r[yk]})).filter(r => isFinite(r.s) && (r.y === 0 || r.y === 1));
+  const R = roc(rows); if(!R){ $('#v-msg').innerHTML = '<div class="alert crit">É preciso ter pontos com 1 e com 0 na coluna de ocorrência.</div>'; return; }
+  const k = +$('#v-k').value, mode = $('#v-mode').value, FRt = frTable(rows, k, mode);
+  P.val = {auc:R.auc, se:R.se, lo:R.lo, hi:R.hi, P:R.P, N:R.N, best:R.best, k, mode, fr:FRt.map(o => ({lo:o.lo, hi:o.hi, e:o.e, b:o.b, fr:o.fr})), data:today()};
+  VAL.lastR = R; markDirty(); renderTop();
+  $('#v-out').innerHTML = valSummaryHTML(P.val, R);
+});
+function valSummaryHTML(V, R){
+  const nm = ['Muito baixa','Baixa','Moderada','Alta','Muito alta'], lbl = V.k === 3 ? ['Baixa','Moderada','Alta'] : V.k === 4 ? ['Baixa','Moderada','Alta','Muito alta'] : nm;
+  const q = V.auc >= .9 ? 'excelente' : V.auc >= .8 ? 'muito boa' : V.auc >= .7 ? 'boa' : V.auc >= .6 ? 'regular' : 'fraca';
+  return `<div class="grid2 even"><div class="card"><h3>Curva ROC</h3>${R ? `<div class="figure">${figROC(R)}</div>` : '<p class="note">Cole os pontos de novo para redesenhar a curva. O resumo abaixo está salvo no projeto.</p>'}</div>
+  <div class="card"><h3>Desempenho preditivo</h3><div class="readouts"><div class="readout"><span class="k">AUC</span><span class="v">${f(V.auc,3)}</span><span class="s">capacidade ${q}</span></div><div class="readout"><span class="k">IC 95%</span><span class="v" style="font-size:1rem">${f(V.lo,3)} – ${f(V.hi,3)}</span><span class="s">Hanley &amp; McNeil (1982)</span></div></div>
+  <dl class="kv"><dt>Ocorrências / fundo</dt><dd>${V.P} / ${V.N}</dd><dt>Limiar ótimo (Youden)</dt><dd>${f(V.best.t,3)}</dd><dt>Sensibilidade</dt><dd>${f(V.best.sens*100,1)}%</dd><dt>Especificidade</dt><dd>${f(V.best.spec*100,1)}%</dd><dt>Calculado em</dt><dd>${esc(V.data)}</dd></dl></div></div>
+  <div class="card"><h3>Razão de frequência por classe</h3><p class="formula">FR = (% de ocorrências na classe) / (% de pontos de fundo na classe) · FR &gt; 1 indica associação positiva</p><div class="scroll"><table class="m"><thead><tr><th class="rl">Classe</th><th>Índice de</th><th>até</th><th>Ocorrências</th><th>Fundo</th><th>% ocorr.</th><th>% fundo</th><th>FR</th></tr></thead><tbody>${V.fr.map((o,c) => `<tr><td class="rl">${lbl[c]}</td><td>${f(o.lo,3)}</td><td>${f(o.hi,3)}</td><td>${o.e}</td><td>${o.b}</td><td>${f(o.e/V.P*100,1)}</td><td>${f(o.b/V.N*100,1)}</td><td class="${o.fr > 1 ? 'ok-t' : ''}">${f(o.fr,2)}</td></tr>`).join('')}</tbody></table></div>
+  <p class="note">Classes ${V.mode === 'q' ? 'definidas por quantis dos pontos de fundo (cada classe com área aproximadamente igual)' : 'por intervalos iguais do índice'}. Um modelo coerente mostra FR crescente da classe muito baixa para a muito alta.</p></div>`;
+}
+
+/* ---- especialistas e questionário ---- */
+let QA = {doc:null, resp:{}};
+function watchQuestionnaire(){
+  try{
+    ACC.db.doc('questionarios/ativo').onSnapshot(s => { QA.doc = s.exists ? s.data() : null; banner(); if(route === 'especialistas') vEspec(); if(route === 'questionario') vQuestionario(); }, () => {});
+    if(ACC.owner) ACC.db.collection('respostas').onSnapshot(s => { QA.resp = {}; s.docs.forEach(d => QA.resp[d.id] = d.data()); if(route === 'especialistas') vEspec(); }, () => {});
+  }catch(e){}
+}
+function banner(){
+  const b = $('#q-banner'), d = QA.doc;
+  if(d && d.aberto && !ACC.owner && route !== 'questionario'){ b.hidden = false; b.className = 'banner'; b.innerHTML = `<span>Há um questionário aberto: <strong>${esc(d.titulo)}</strong>.</span><a class="btn primary sm" href="#questionario">Responder</a>`; }
+  else b.hidden = true;
+}
+async function vEspec(){
+  const box = $('#q-admin'), d = QA.doc;
+  if(!ACC.db){ box.innerHTML = '<h3>Questionário a distância</h3><p class="note">O questionário precisa do armazenamento da página, que não está disponível nesta visualização. Use a importação por arquivo abaixo.</p>'; }
+  else if(!ACC.owner){ box.innerHTML = '<h3>Questionário a distância</h3><p class="note">Só o dono da página abre questionários. Se você foi convidado como especialista, use a etapa Questionário.</p><div><a class="btn" href="#questionario">Ir para o questionário</a></div>'; }
+  else {
+    const resp = Object.entries(QA.resp).map(([id, x]) => d && x[d.qid] ? {id, ...x[d.qid]} : null).filter(Boolean);
+    const n = d ? d.criterios.length : 0;
+    let ids = resp.map(r => r.id), ps = {};
+    if(ACC.user && ids.length){ try{ ps = await ACC.user.profiles(ids); }catch(e){} }
+    box.innerHTML = `<div class="row between"><h3>Questionário a distância</h3>${d && d.aberto ? '<span class="pill ok">Aberto</span>' : d ? '<span class="pill plain neutral">Encerrado</span>' : ''}</div>
+      ${d ? `<p class="note">“${esc(d.titulo)}” · ${n} critérios: ${d.criterios.map(esc).join(', ')}.</p>` : '<p class="note">Nenhum questionário aberto. Ao abrir, os especialistas veem os critérios deste projeto e preenchem a própria matriz, com o CR calculado na hora.</p>'}
+      <div class="row"><button class="btn primary" type="button" id="q-open">${d && d.aberto ? 'Reabrir com os critérios atuais' : 'Abrir questionário com estes critérios'}</button>${d && d.aberto ? '<button class="btn" type="button" id="q-close">Encerrar questionário</button>' : ''}</div>
+      <div class="alert info"><strong>Como convidar:</strong> no menu Compartilhar desta página, adicione cada especialista como <strong>Colaborador</strong> e envie o link terminado em <code>#questionario</code>. Quem tiver só acesso de leitura não consegue enviar; nesse caso, peça o JSON por e-mail e importe abaixo.</div>
+      ${d ? `<h3>Respostas recebidas (${resp.length})</h3>${resp.length ? `<div class="scroll"><table class="m"><thead><tr><th class="rl">Especialista</th><th class="rl">Identificação</th><th>CR</th><th>Enviado</th><th></th></tr></thead><tbody>${resp.map(r => { const M = r.matriz.map(x => x.map(parseVal)); const cr = M.length > 2 ? A_(M).CR : null; return `<tr><td class="rl">${esc((ps[r.id] && ps[r.id].name) || 'Especialista')}</td><td class="rl">${esc(r.identificacao || '')}</td><td class="${cr > crLimit(M.length) ? 'crit-t' : 'ok-t'}">${f(cr,4)}</td><td>${esc((r.enviadoEm || '').slice(0,10))}</td><td><button class="btn sm" type="button" data-imp="${r.id}">Importar</button></td></tr>`; }).join('')}</tbody></table></div>` : '<p class="note">Nenhuma resposta ainda. Elas aparecem aqui assim que forem enviadas.</p>'}` : ''}`;
+    box._resp = resp; box._ps = ps;
+  }
+  const lab = names();
+  $('#e-crs').innerHTML = `<div class="scroll"><table class="m"><thead><tr><th class="rl">Especialista</th><th>Peso</th><th>CR</th><th>Situação</th></tr></thead><tbody>${P.experts.map((e,k) => { const a = A_(e.M); const ok = a.CR == null || a.CR <= crLimit(a.n); return `<tr><td class="rl">${esc(e.name)}</td><td>${f(lamK()[k],3)}</td><td>${f(a.CR,4)}</td><td>${ok ? '<span class="pill ok">consistente</span>' : '<span class="pill crit">revisar</span>'}</td></tr>`; }).join('')}</tbody></table></div>`;
+  if(P.experts.length > 1){ const n = nC(), D = lab.map((_,i) => lab.map((_,j) => { const v = P.experts.map(e => Math.log(e.M[i][j])), m = sum(v)/v.length; return Math.sqrt(sum(v.map(x => (x-m)**2))/v.length); })); $('#e-div').innerHTML = `<p class="note" style="margin-top:10px">Divergência: desvio-padrão de ln(a<sub>ij</sub>) entre especialistas.</p><div class="scroll">${heatTable(D, n, lab)}</div>`; }
+  else $('#e-div').innerHTML = '';
+}
+$('#q-admin').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if(!b || !ACC.db) return;
+  try{
+    if(b.id === 'q-open'){ await ACC.db.doc('questionarios/ativo').set({qid:'q' + Date.now().toString(36), titulo:P.nome, projeto:P.id, criterios:names(), descricao:'Compare os critérios par a par com a escala de Saaty (1 a 9).', aberto:true, criadoEm:new Date().toISOString()}); toast('Questionário aberto'); }
+    else if(b.id === 'q-close'){ await ACC.db.doc('questionarios/ativo').update({aberto:false}); toast('Questionário encerrado'); }
+    else if(b.dataset.imp){
+      const box = $('#q-admin'), r = box._resp.find(x => x.id === b.dataset.imp); if(!r) return;
+      const M = r.matriz.map(x => x.map(parseVal));
+      if(M.length !== nC()){ toast('A resposta tem outro número de critérios'); return; }
+      const nm = (box._ps[r.id] && box._ps[r.id].name) || r.identificacao || 'Especialista ' + (P.experts.length + 1);
+      P.experts.push({name:nm, weight:1, M}); if(P.agg === 'aij') P.view = 'g'; changed(); vEspec(); toast('Especialista importado');
+    }
+  }catch(err){ toast('Não foi possível concluir. Tente de novo.'); }
+});
+$('#qx-file').addEventListener('change', e => { const file = e.target.files[0]; if(!file) return; const r = new FileReader(); r.onload = () => $('#qx-in').value = r.result; r.readAsText(file); });
+$('#qx-btn').addEventListener('click', () => {
+  try{
+    const J = JSON.parse($('#qx-in').value); let list = [];
+    if(J.tipo === 'resposta_questionario') list = [{name:J.identificacao || 'Especialista', M:J.matriz.map(r => r.map(parseVal))}];
+    else if(J.matrices) list = J.matrices.map(m => ({name:m.especialista, M:m.matriz.map(r => r.map(parseVal))}));
+    else throw new Error('Formato não reconhecido.');
+    list.forEach(x => { if(x.M.length !== nC()) throw new Error('A matriz tem ' + x.M.length + ' critérios; o projeto tem ' + nC() + '.'); });
+    list.forEach(x => P.experts.push({name:x.name, weight:1, M:x.M})); if(P.agg === 'aij') P.view = 'g';
+    changed(); vEspec(); $('#qx-msg').textContent = list.length + ' matriz(es) adicionada(s).';
+  }catch(err){ $('#qx-msg').innerHTML = `<span class="crit-t">${esc(err.message)}</span>`; }
+});
+/* questionário — visão do especialista */
+let Q = {M:null, labels:[], qid:null};
+function vQuestionario(){
+  const d = QA.doc, body = $('#q-body');
+  if(!d || !d.aberto){ $('#q-title').textContent = 'Nenhum questionário aberto'; $('#q-desc').textContent = 'Quando o pesquisador abrir um questionário, ele aparece aqui.'; body.innerHTML = ''; return; }
+  $('#q-title').textContent = d.titulo; $('#q-desc').textContent = d.descricao + ' Em cada célula, o critério da linha é X vezes mais importante que o da coluna; use frações quando a coluna for mais importante.';
+  if(Q.qid !== d.qid){ Q = {qid:d.qid, labels:d.criterios.slice(), M:ident(d.criterios.length), sent:false}; }
+  body.innerHTML = `<div class="grid2"><div class="card"><div class="field"><label for="q-id">Sua identificação (nome e instituição)</label><input type="text" id="q-id" value="${esc(Q.ident || '')}"></div>
+    <div class="scroll" id="q-matrix">${matrixInput('q', Q.labels, Q.M)}</div><div class="jread" id="q-read">Escolha um valor em qualquer célula para ver a leitura do julgamento.</div>
+    <div class="legend"><div><b>1</b><span>igual</span></div><div><b>3</b><span>moderada</span></div><div><b>5</b><span>forte</span></div><div><b>7</b><span>muito forte</span></div><div><b>9</b><span>extrema</span></div></div></div>
+    <div style="display:flex;flex-direction:column;gap:18px;min-width:0"><div class="card"><h3>Sua consistência</h3><div id="q-gauge"></div><div id="q-trans"></div></div><div class="card" id="q-sug"></div>
+    <div class="card"><h3>Enviar</h3><div class="row"><button class="btn primary" type="button" id="q-send">Enviar respostas</button><button class="btn" type="button" id="q-export">Exportar minha matriz (JSON)</button></div><div id="q-msg"></div></div></div></div>`;
+  qSide();
+}
+function qSide(){
+  const a = A_(Q.M); markWorst($('#q-matrix'), 'q', Q.M);
+  $('#q-gauge').innerHTML = gaugeHTML(a.CR, a.n); $('#q-trans').innerHTML = transHTML(Q.M, Q.labels); $('#q-sug').innerHTML = sugHTML(Q.M, Q.labels, true, 'q');
+}
+$('#q-body').addEventListener('input', e => { if(e.target.id === 'q-id') Q.ident = e.target.value; });
+$('#q-body').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if(!b) return;
+  const payload = {identificacao:Q.ident || '', matriz:Q.M.map(r => r.map(v => frac(v) || v)), enviadoEm:new Date().toISOString(), criterios:Q.labels};
+  if(b.id === 'q-send'){
+    const a = A_(Q.M);
+    if(a.CR != null && a.CR > crLimit(a.n) && !b.dataset.armed){ b.dataset.armed = '1'; b.textContent = 'Enviar mesmo assim (CR acima do limite)'; return; }
+    try{
+      if(!ACC.db || !ACC.uid) throw new Error('x');
+      const ref = ACC.db.doc('respostas/' + ACC.uid), s = await ref.get(); const body = s.exists ? JSON.parse(JSON.stringify(s.data())) : {};
+      body[Q.qid] = payload; await ref.set(body);
+      $('#q-msg').innerHTML = '<div class="alert ok" style="margin-top:8px">Respostas enviadas. Você pode ajustar e enviar de novo enquanto o questionário estiver aberto.</div>';
+    }catch(err){ $('#q-msg').innerHTML = '<div class="alert" style="margin-top:8px">Não foi possível enviar por aqui (seu acesso pode ser só de leitura). Use “Exportar minha matriz” e envie o arquivo ao pesquisador.</div>'; }
+  }
+  if(b.id === 'q-export') offerFile('matriz_ahp_' + (sanitize([Q.ident || 'especialista'])[0]) + '.json', JSON.stringify({tipo:'resposta_questionario', ...payload}, null, 2));
+});
+
+/* ================= exportações ================= */
+function terms(F, platform){
+  const s = sanitize(names()), wr = roundLR(F.w, 3);
+  return P.criteria.map((c,i) => {
+    const nm = c.classes ? s[i] + '_rc' : s[i];
+    let ref = platform === 'qgis' ? `"${nm}@1"` : platform === 'arc' ? `"${nm}"` : `b("${nm}")`;
+    if(!c.classes){ if(c.dir === 'c' && c.scale === '01') ref = `(1 - ${ref})`; else if(c.dir === 'c' && c.scale === '15') ref = `(6 - ${ref})`; }
+    return {ref, w:wr[i].toFixed(3)};
+  });
+}
+function header(F, cm){
+  const s = sanitize(names());
+  const ren = P.criteria.map((c,i) => c.name !== s[i] ? `${c.name} → ${s[i]}` : null).filter(Boolean);
+  const inv = P.criteria.map((c,i) => !c.classes && c.dir === 'c' ? `${s[i]} (${c.scale === '01' ? '1 − x' : c.scale === '15' ? '6 − x' : 'já invertido'})` : null).filter(Boolean);
+  const rc = P.criteria.map((c,i) => c.classes ? s[i] + '_rc' : null).filter(Boolean);
+  const L = [`${cm} AHP Auditor ${VERSION} · ${P.nome} · ${METHOD[P.method]} · ${finalCRText(F)} · RI ${RI_SRC[P.ri]} · ${today()}`, `${cm} ${F.label}. Pesos com 3 casas, arredondados pelo maior resto (soma = 1.000).`];
+  if(ren.length) L.push(`${cm} Nomes das camadas: ${ren.join('; ')}`);
+  if(inv.length) L.push(`${cm} Critérios de custo invertidos: ${inv.join('; ')}`);
+  if(rc.length) L.push(`${cm} Rasters reclassificados pelas notas das classes (aba Reclassificação): ${rc.join(', ')}`);
+  return L.join('\n');
+}
+const eqLine = (F, pl) => terms(F, pl).map(x => `(${x.ref} * ${x.w})`).join(' + ');
+const expQGIS = (F, pl) => header(F, '#') + '\n' + eqLine(F, pl || 'qgis');
+function expGEE(F){ const t = terms(F, 'gee'); return header(F, '//') + `\n// "stack" = ee.Image com uma banda por critério, já padronizada\nvar indiceAHP = stack.expression(\n  '${t.map(x => `${x.w}*${x.ref}`).join(' + ')}'\n).rename('indice_AHP');`; }
+function expOAT(F){ const lab = names(), L = levels(); let out = header(F, '#') + `\n# Cenários OAT com renormalização (Chen et al., 2010)\n\n# BASE\n` + eqLine(F, 'qgis'); F.w.forEach((_,m) => L.forEach(p => { const x = scen(F.w, m, p/100); if(!x) return; out += `\n\n# ${lab[m]} ${p > 0 ? '+' : ''}${p}%\n` + eqLine({...F, w:x}, 'qgis'); })); return out; }
+function expRC(F){
+  const s = sanitize(names()), parts = [`# AHP Auditor · ${P.nome} · tabelas de reclassificação · ${today()}`, '# Formato do QGIS "Reclassificar por tabela": mínimo, máximo, valor (mínimo incluído, máximo excluído)'];
+  let any = false;
+  P.criteria.forEach((c,i) => { const r = clsResult(c); if(!r) return; any = true; parts.push(`\n# ${c.name} → ${s[i]}_rc  (peso do critério ${fe(F.w[i],4)}; CR das classes ${r.a.CR == null ? 'n/a' : fe(r.a.CR,4)})`); parts.push('min,max,valor'); c.classes.items.forEach((x,k) => parts.push(`${x.min},${x.max},${fe(r.score[k],4)}`)); parts.push('# pesos locais: ' + c.classes.items.map((x,k) => `${x.name} ${fe(r.a.w[k],4)}`).join('; ')); parts.push('# pesos globais: ' + c.classes.items.map((x,k) => `${x.name} ${fe(F.w[i]*r.a.w[k],4)}`).join('; ')); });
+  if(!any) parts.push('\n# Nenhum critério tem classes ponderadas. Crie-as na etapa Classes.');
+  return parts.join('\n');
+}
+const numFmt = (v, d) => { const s = v.toFixed(d); return P.csvFmt === 'en' ? s : s.replace('.', ','); };
+function matricesForTable(F){ if(F.kind === 'single') return [{title:'Matriz de comparação pareada', M:F.M}]; if(F.kind === 'aij') return [{title:'Matriz agregada (AIJ, média geométrica)', M:F.M}]; return P.experts.map(e => ({title:'Matriz de ' + e.name, M:e.M})); }
+function expCSV(F){
+  const sep = P.csvFmt === 'en' ? ',' : ';', lab = names(), q = s => `"${String(s).replace(/"/g,'""')}"`, cell = v => frac(v) || numFmt(v,4), L = [];
+  matricesForTable(F).forEach(T => { L.push(q(T.title)); L.push(['Critério', ...lab].map(q).join(sep)); T.M.forEach((r,i) => L.push([q(lab[i]), ...r.map(v => q(cell(v)))].join(sep))); L.push(''); });
+  const wr = roundLR(F.w, 3); L.push(['Critério','Peso','Peso arredondado','Percentual'].map(q).join(sep)); F.w.forEach((v,i) => L.push([q(lab[i]), numFmt(v,4), numFmt(wr[i],3), numFmt(v*100,1)].join(sep))); L.push('');
+  if(F.a) [['lambda_max',F.a.lam],['CI',F.a.CI],['RI',F.a.RI],['CR',F.a.CR],['GCI',F.a.GCI]].forEach(([k,v]) => L.push([q(k), v == null ? '' : numFmt(v,4)].join(sep)));
+  else F.ind.forEach((a,k) => L.push([q('CR ' + P.experts[k].name), numFmt(a.CR,4)].join(sep)));
+  if(P.mc.res){ const r = P.mc.res; L.push(''); L.push(['Critério','MC média','MC DP','IC95 inf','IC95 sup','P(mantém posição)'].map(q).join(sep)); lab.forEach((x,i) => L.push([q(x), numFmt(r.mean[i],4), numFmt(r.sd[i],4), numFmt(r.lo[i],4), numFmt(r.hi[i],4), numFmt(r.pKeep[i],3)].join(sep))); }
+  return L.join('\n');
+}
+const texEsc = s => String(s).replace(/([&%$#_{}])/g,'\\$1');
+function expTeX(F){
+  const lab = names(), n = lab.length, T = matricesForTable(F)[0], a = F.a || A_(T.M);
+  const cell = v => { const x = frac(v); return x ? (x.includes('/') ? `$${x}$` : x) : fe(v,3); };
+  let s = `% Requer \\usepackage{booktabs}\n\\begin{table}[htbp]\n\\centering\n\\caption{${texEsc(T.title)} e pesos dos critérios pelo AHP}\n\\label{tab:ahp}\n\\begin{tabular}{l${'c'.repeat(n)}cc}\n\\toprule\nCritério & ${lab.map((_,j) => 'C' + (j+1)).join(' & ')} & Peso & \\% \\\\\n\\midrule\n`;
+  T.M.forEach((r,i) => { s += `C${i+1} ${texEsc(lab[i])} & ${r.map(cell).join(' & ')} & ${fe(F.w[i],3)} & ${fe(F.w[i]*100,1)} \\\\\n`; });
+  return s + `\\bottomrule\n\\end{tabular}\n\\par\\smallskip\n\\footnotesize ${F.kind === 'aip' ? texEsc(finalCRText(F)) + '.' : `$\\lambda_{\\max} = ${fe(a.lam,4)}$; CI $= ${fe(a.CI,4)}$; RI $= ${a.RI}$; CR $= ${fe(a.CR,4)}$.`} Método: ${texEsc(METHOD[P.method])}. RI segundo ${texEsc(RI_SRC[P.ri])}.\n\\end{table}`;
+}
+function expABNT(F){
+  const lab = names(), T = matricesForTable(F)[0], a = F.a || A_(T.M);
+  const cols = ['Critério', ...lab.map((_,j) => 'C' + (j+1)), 'Peso', '%'], rows = T.M.map((r,i) => [`C${i+1} ${lab[i]}`, ...r.map(v => frac(v) || f(v,3)), f(F.w[i],3), f(F.w[i]*100,1)]);
+  const wd = cols.map((c,k) => Math.max(c.length, ...rows.map(r => String(r[k]).length))), line = r => r.map((v,k) => k === 0 ? String(v).padEnd(wd[k]) : String(v).padStart(wd[k])).join('  '), rule = '─'.repeat(sum(wd) + 2*(wd.length - 1));
+  return [`Tabela 1 – ${T.title} e pesos dos critérios (AHP)`, rule, line(cols), rule, ...rows.map(line), rule, F.kind === 'aip' ? finalCRText(F) : `λmax = ${f(a.lam,4)}; CI = ${f(a.CI,4)}; RI = ${f(a.RI, P.ri === 'al' ? 4 : 2)}; CR = ${f(a.CR,4)}.`, `Fonte: elaborado ${P.author ? 'por ' + P.author : 'pelo autor'} (${new Date().getFullYear()}), com base em Saaty (1980). RI segundo ${RI_SRC[P.ri]}.`].join('\n');
+}
+function buildJSON(p){
+  const keep = P; P = p || P; const F = finalResult(), lab = names(), s = sanitize(lab);
+  const res = F.kind === 'aip' ? {agregacao:'AIP', pesos:F.w, CR_individuais:F.ind.map(a => a.CR)} : {agregacao:F.kind === 'aij' ? 'AIJ' : 'individual', pesos_EV:F.a.W.ev, pesos_aritmetica:F.a.W.ari, pesos_RGMM:F.a.W.geo, pesos_usados:F.w, lambda_max:F.a.lam, CI:F.a.CI, RI:F.a.RI, CR:F.a.CR, GCI:F.a.GCI, intransitividades:triads(F.M).length};
+  const out = JSON.stringify({
+    meta:{app:'AHP Auditor', versao:VERSION, data:new Date().toISOString(), projeto:P.nome, autor:P.author || null, metodo:P.method, metodo_nome:METHOD[P.method], tabela_RI:P.ri, fonte_RI:RI_SRC[P.ri], tolerancia:TOL, max_iteracoes:MAXIT, exemplo:!!P.example},
+    criteria:P.criteria.map((c,i) => ({nome:c.name, nome_sanitizado:s[i], direcao:c.dir === 'c' ? 'custo' : 'beneficio', escala:c.scale, classes:c.classes ? {itens:c.classes.items, matriz:c.classes.M.map(r => r.map(v => frac(v) || v)), resultado:(() => { const r = clsResult(c); return {pesos_locais:r.a.w, notas:r.score, CR:r.a.CR, pesos_globais:r.a.w.map(v => v*F.w[i])}; })()} : null})),
+    matrices:P.experts.map((e,k) => ({especialista:e.name, peso:e.weight, peso_normalizado:lamK()[k], matriz:e.M.map(r => r.map(v => frac(v) || v))})),
+    results:res,
+    sensitivity:{niveis_pc:levels(), cenarios:F.w.map((_,m) => ({criterio:lab[m], inversao_pc:inversion(F.w, m), pesos:levels().map(pc => ({pc, pesos:scen(F.w, m, pc/100)}))}))},
+    monte_carlo:P.mc.res ? {iteracoes:P.mc.res.iter, passos:P.mc.res.steps, semente:P.mc.res.seed, media:P.mc.res.mean, dp:P.mc.res.sd, ic95_inf:P.mc.res.lo, ic95_sup:P.mc.res.hi, p_mantem_posicao:P.mc.res.pKeep, p_ranking_identico:P.mc.res.pSame, p_cr_ok:P.mc.res.pCR} : null,
+    validacao:P.val, history:P.history,
+    ui:{editing:P.editing, view:P.view, agg:P.agg, ext:P.ext, csvFmt:P.csvFmt}
+  }, null, 2);
+  P = keep; return out;
+}
+function projectFromJSON(txt){
+  const J = JSON.parse(txt);
+  if(!J.criteria || !J.matrices || !J.matrices.length) throw new Error('O JSON não tem as seções "criteria" e "matrices".');
+  const n = J.criteria.length; if(n < 3 || n > 15) throw new Error('O número de critérios deve estar entre 3 e 15.');
+  const p = baseProject(); p.nome = (J.meta && J.meta.projeto) || 'Projeto importado'; p.example = !!(J.meta && J.meta.exemplo);
+  p.criteria = J.criteria.map(c => ({name:c.nome, dir:c.direcao === 'custo' ? 'c' : 'b', scale:c.escala || '01', classes:c.classes ? {items:c.classes.itens, M:c.classes.matriz.map(r => r.map(parseVal))} : null}));
+  p.experts = J.matrices.map(m => { const M = m.matriz.map(r => r.map(parseVal)); if(M.length !== n || M.some(r => r.length !== n || r.some(v => !(v > 0)))) throw new Error('Matriz de ' + m.especialista + ' com tamanho ou valores inválidos.'); return {name:m.especialista, weight:m.peso ?? 1, M}; });
+  if(J.meta){ p.method = J.meta.metodo || 'ev'; p.ri = J.meta.tabela_RI || 'saaty'; p.author = J.meta.autor || ''; }
+  p.history = J.history || []; p.val = J.validacao || null;
+  if(J.ui) Object.assign(p, {editing:Math.min(J.ui.editing || 0, p.experts.length - 1), view:String(J.ui.view ?? '0'), agg:J.ui.agg || 'aij', ext:!!J.ui.ext, csvFmt:J.ui.csvFmt || 'br'});
+  return normalizeProject(p);
+}
+/* metodologia */
+function metText(lang){
+  const F = finalResult(), lab = names(), n = lab.length, pt = lang === 'pt', m = P.experts.length;
+  const num = (v,d) => pt ? f(v,d) : fe(v,d);
+  const list = lab.map((x,i) => `${x} (${num(F.w[i],3)})`).join(pt ? '; ' : '; ');
+  const order = F.w.map((_,i) => i).sort((a,b) => F.w[b] - F.w[a]);
+  const out = [], S = P.sel;
+  if(S){
+    const kept = S.keep.map(i => S.labels[i]), rem = S.labels.map((x,i) => S.keep.includes(i) ? null : i).filter(i => i != null);
+    let mr = 0; S.keep.forEach(i => S.keep.forEach(j => { if(i < j) mr = Math.max(mr, Math.abs(S.rho[i][j])); }));
+    const mv = Math.max(...S.keep.map(i => S.vifF[i] ?? 1)), forcedN = S.labels.filter((_,i) => S.forced[i]);
+    if(pt) out.push(`Antes da ponderação, a multicolinearidade entre as ${S.labels.length} variáveis candidatas (${S.labels.join(', ')}) foi avaliada com os valores extraídos em ${S.n} pontos amostrados aleatoriamente na área de estudo. Calculou-se a matriz de correlação de postos de Spearman (ρ; Spearman, 1904), com significância testada pela aproximação t de Student com n − 2 graus de liberdade, e o fator de inflação da variância de cada variável, VIF = 1/(1 − R²), em que R² é o coeficiente de determinação da regressão da variável sobre as demais (O'Brien, 2007). Adotaram-se os limiares |ρ| > ${num(S.thrR,1)} (Dormann et al., 2013) e VIF > ${num(S.thrV,1)}. A seleção seguiu o procedimento iterativo de Naimi et al. (2014): enquanto houve pares com |ρ| acima do limiar, removeu-se, no par mais correlacionado, a variável de maior VIF; em seguida, removeu-se iterativamente a variável de maior VIF até que todas ficassem abaixo do limiar. ${rem.length ? `Foram removidas ${rem.map(i => { const r = S.removed[i]; return r.fase === 'correlação' ? `${S.labels[i]} (|ρ| = ${num(r.r,2)} com ${S.labels[r.com]})` : `${S.labels[i]} (VIF = ${isFinite(r.vif) ? num(r.vif,2) : '∞'})`; }).join(', ')}` : 'Nenhuma variável ultrapassou os limiares'}${forcedN.length ? `; ${forcedN.join(', ')} ${forcedN.length > 1 ? 'foram mantidas' : 'foi mantida'} por critério teórico` : ''}. As ${kept.length} variáveis retidas (${kept.join(', ')}) apresentaram |ρ| máximo de ${num(mr,2)} e VIF máximo de ${num(mv,2)}, e foram fuzzificadas antes da ponderação pelo AHP.`);
+    else out.push(`Before weighting, multicollinearity among the ${S.labels.length} candidate variables (${S.labels.join(', ')}) was assessed using values extracted at ${S.n} randomly sampled points across the study area. We computed Spearman's rank correlation matrix (ρ; Spearman, 1904), testing significance with the t approximation on n − 2 degrees of freedom, and the variance inflation factor of each variable, VIF = 1/(1 − R²), where R² is the coefficient of determination of the regression of that variable on all others (O'Brien, 2007). Thresholds were |ρ| > ${num(S.thrR,1)} (Dormann et al., 2013) and VIF > ${num(S.thrV,1)}. Selection followed the stepwise procedure of Naimi et al. (2014): while any pair exceeded the correlation threshold, the variable with the higher VIF in the most correlated pair was removed; the variable with the highest VIF was then removed iteratively until all VIFs fell below the threshold. ${rem.length ? `Removed variables: ${rem.map(i => S.labels[i]).join(', ')}` : 'No variable exceeded the thresholds'}. The ${kept.length} retained variables (${kept.join(', ')}) showed a maximum |ρ| of ${num(mr,2)} and a maximum VIF of ${num(mv,2)}, and were fuzzified before AHP weighting.`);
+  }
+  if(pt){
+    out.push(`Os pesos dos ${n} critérios (${lab.join(', ')}) foram obtidos pelo Processo Analítico Hierárquico (AHP; Saaty, 1980), a partir de comparações pareadas na escala fundamental de 1 a 9${m > 1 ? `, preenchidas por ${m} especialistas. Os julgamentos foram agregados ${P.agg === 'aij' ? 'pela média geométrica ponderada célula a célula (AIJ)' : 'pela média geométrica ponderada dos vetores de prioridade individuais (AIP)'}, conforme Forman e Peniwati (1998)` : ''}. O vetor de prioridades foi calculado pelo ${P.method === 'ev' ? 'autovetor principal da matriz, obtido pelo método das potências com tolerância de 10⁻¹² (Saaty, 2003)' : P.method === 'geo' ? 'método da média geométrica das linhas (Crawford e Williams, 1985)' : 'método aproximado da média aritmética das linhas da matriz normalizada (Saaty, 1980)'}.`);
+    if(F.a) out.push(`A consistência foi verificada pelo índice de consistência, CI = (λmax − n)/(n − 1), e pela razão de consistência, CR = CI/RI, com o índice aleatório (RI) de ${RI_SRC[P.ri]}. A matriz ${F.kind === 'aij' ? 'agregada ' : ''}apresentou λmax = ${num(F.a.lam,4)}, CI = ${num(F.a.CI,4)} e CR = ${num(F.a.CR,4)}, ${F.a.CR <= crLimit(n) ? 'inferior' : 'superior'} ao limite de ${num(crLimit(n),2)} recomendado por Saaty (1994)${F.a.CR <= crLimit(n) ? ', sendo considerada consistente' : ''}.`);
+    else out.push(`A consistência de cada matriz individual foi verificada pela razão de consistência (CR = CI/RI), com RI de ${RI_SRC[P.ri]}: ${F.ind.map((a,k) => `${P.experts[k].name}, CR = ${num(a.CR,4)}`).join('; ')}.`);
+    out.push(`Os pesos resultantes foram: ${list}. O critério de maior peso foi ${lab[order[0]]}, seguido de ${lab[order[1]]}.`);
+    const cls = P.criteria.filter(c => c.classes);
+    if(cls.length) out.push(`As classes de ${cls.map(c => c.name).join(', ')} também foram ponderadas por comparação pareada; o peso global de cada classe corresponde ao produto do peso do critério pelo peso local da classe (${cls.map(c => { const r = clsResult(c); return `${c.name}: CR = ${r.a.CR == null ? 'não aplicável' : num(r.a.CR,4)}`; }).join('; ')}).`);
+    const inv = F.w.map((_,k) => inversion(F.w, k)), mi = inv.map(Math.abs).filter(x => !isNaN(x) && x > 0);
+    const minInv = mi.length ? Math.min(...mi) : null, km = inv.findIndex(x => x != null && Math.abs(x) === minInv);
+    out.push(`A robustez dos pesos foi avaliada por análise de sensibilidade um-de-cada-vez (OAT), com variações de ±10% e ±20% em cada peso e renormalização proporcional dos demais (Chen et al., 2010). ${minInv == null ? 'Nenhuma variação até ±99% alterou o ranking dos critérios.' : minInv > 20 ? `Nenhuma variação de até ±20% alterou o ranking dos critérios; a menor variação capaz de invertê-lo foi de ${inv[km] > 0 ? '+' : ''}${inv[km]}% no peso de ${lab[km]}.` : `A menor variação capaz de alterar o ranking foi de ${inv[km] > 0 ? '+' : ''}${inv[km]}% no peso de ${lab[km]}.`}`);
+    if(P.mc.res){ const r = P.mc.res; out.push(`A incerteza dos julgamentos foi quantificada por simulação de Monte Carlo com ${r.iter.toLocaleString('pt-BR')} iterações (semente ${r.seed}), deslocando cada julgamento em até ±${r.steps} posição(ões) da escala de Saaty. Os intervalos de 95% dos pesos foram: ${lab.map((x,i) => `${x} ${num(r.lo[i],3)}–${num(r.hi[i],3)}`).join('; ')}. O critério ${lab[order[0]]} manteve a primeira posição em ${num(r.pTop*100,1)}% das simulações, e o ranking completo se manteve idêntico em ${num(r.pSame*100,1)}%.`); }
+    if(P.val) out.push(`O mapa de suscetibilidade foi validado com ${P.val.P} pontos de ocorrência e ${P.val.N} pontos de fundo, por meio da curva ROC. A área sob a curva foi AUC = ${num(P.val.auc,3)} (IC 95%: ${num(P.val.lo,3)}–${num(P.val.hi,3)}; Hanley e McNeil, 1982).`);
+    out.push('\nReferências\nAGUARÓN, J.; MORENO-JIMÉNEZ, J. M. The geometric consistency index: approximated thresholds. European Journal of Operational Research, v. 147, n. 1, p. 137–145, 2003.\nALONSO, J. A.; LAMATA, M. T. Consistency in the analytic hierarchy process: a new approach. International Journal of Uncertainty, Fuzziness and Knowledge-Based Systems, v. 14, n. 4, p. 445–459, 2006.\nCHEN, Y.; YU, J.; KHAN, S. Spatial sensitivity analysis of multi-criteria weights in GIS-based land suitability evaluation. Environmental Modelling & Software, v. 25, n. 12, p. 1582–1591, 2010.\nCRAWFORD, G.; WILLIAMS, C. A note on the analysis of subjective judgment matrices. Journal of Mathematical Psychology, v. 29, n. 4, p. 387–405, 1985.\n' + (P.sel ? 'DORMANN, C. F. et al. Collinearity: a review of methods to deal with it and a simulation study evaluating their performance. Ecography, v. 36, n. 1, p. 27–46, 2013.\n' : '') + 'FORMAN, E.; PENIWATI, K. Aggregating individual judgments and priorities with the analytic hierarchy process. European Journal of Operational Research, v. 108, n. 1, p. 165–169, 1998.\nHANLEY, J. A.; McNEIL, B. J. The meaning and use of the area under a receiver operating characteristic (ROC) curve. Radiology, v. 143, n. 1, p. 29–36, 1982.\n' + (P.sel ? 'NAIMI, B. et al. Where is positional uncertainty a problem for species distribution modelling? Ecography, v. 37, n. 2, p. 191–203, 2014.\nO\'BRIEN, R. M. A caution regarding rules of thumb for variance inflation factors. Quality & Quantity, v. 41, n. 5, p. 673–690, 2007.\n' : '') + 'SAATY, T. L. The analytic hierarchy process. New York: McGraw-Hill, 1980.\nSAATY, T. L. How to make a decision: the analytic hierarchy process. Interfaces, v. 24, n. 6, p. 19–43, 1994.\nSAATY, T. L. Decision-making with the AHP: why is the principal eigenvector necessary. European Journal of Operational Research, v. 145, n. 1, p. 85–91, 2003.\n' + (P.sel ? 'SPEARMAN, C. The proof and measurement of association between two things. American Journal of Psychology, v. 15, n. 1, p. 72–101, 1904.\n' : '') + '\nConfira volume e páginas no DOI antes de citar.');
+  } else {
+    out.push(`The weights of the ${n} criteria (${lab.join(', ')}) were derived with the Analytic Hierarchy Process (AHP; Saaty, 1980) from pairwise comparisons on the fundamental 1–9 scale${m > 1 ? `, provided by ${m} experts. Judgments were aggregated ${P.agg === 'aij' ? 'by the weighted geometric mean of individual judgments (AIJ)' : 'by the weighted geometric mean of individual priority vectors (AIP)'}, following Forman and Peniwati (1998)` : ''}. The priority vector was computed as the ${METHOD_EN[P.method]}${P.method === 'ev' ? ' with a tolerance of 10⁻¹² (Saaty, 2003)' : P.method === 'geo' ? ' (Crawford and Williams, 1985)' : ''}.`);
+    if(F.a) out.push(`Consistency was assessed with the consistency index, CI = (λmax − n)/(n − 1), and the consistency ratio, CR = CI/RI, using the random index (RI) of ${RI_SRC[P.ri]}. The ${F.kind === 'aij' ? 'aggregated ' : ''}matrix yielded λmax = ${num(F.a.lam,4)}, CI = ${num(F.a.CI,4)} and CR = ${num(F.a.CR,4)}, ${F.a.CR <= crLimit(n) ? 'below' : 'above'} the ${num(crLimit(n),2)} threshold recommended by Saaty (1994).`);
+    else out.push(`The consistency ratio of each individual matrix was: ${F.ind.map((a,k) => `${P.experts[k].name}, CR = ${num(a.CR,4)}`).join('; ')} (RI of ${RI_SRC[P.ri]}).`);
+    out.push(`The resulting weights were: ${list}.`);
+    const cls = P.criteria.filter(c => c.classes);
+    if(cls.length) out.push(`Classes within ${cls.map(c => c.name).join(', ')} were also weighted by pairwise comparison; the global weight of each class is the product of the criterion weight and the local class weight.`);
+    const inv = F.w.map((_,k) => inversion(F.w, k)), mi = inv.map(Math.abs).filter(x => !isNaN(x) && x > 0), minInv = mi.length ? Math.min(...mi) : null, km = inv.findIndex(x => x != null && Math.abs(x) === minInv);
+    out.push(`Weight robustness was tested with a one-at-a-time (OAT) sensitivity analysis, varying each weight by ±10% and ±20% and rescaling the others proportionally (Chen et al., 2010). ${minInv == null ? 'No change up to ±99% altered the criteria ranking.' : `The smallest change that altered the ranking was ${inv[km] > 0 ? '+' : ''}${inv[km]}% in the weight of ${lab[km]}.`}`);
+    if(P.mc.res){ const r = P.mc.res; out.push(`Judgment uncertainty was quantified with a Monte Carlo simulation of ${r.iter} iterations (seed ${r.seed}), shifting each judgment by up to ±${r.steps} position(s) on the Saaty scale. The 95% intervals of the weights were: ${lab.map((x,i) => `${x} ${num(r.lo[i],3)}–${num(r.hi[i],3)}`).join('; ')}. ${lab[order[0]]} kept the first rank in ${num(r.pTop*100,1)}% of the simulations.`); }
+    if(P.val) out.push(`The susceptibility map was validated with ${P.val.P} occurrence points and ${P.val.N} background points using the ROC curve, yielding AUC = ${num(P.val.auc,3)} (95% CI: ${num(P.val.lo,3)}–${num(P.val.hi,3)}; Hanley and McNeil, 1982).`);
+  }
+  return out.join(pt ? '\n\n' : '\n\n');
+}
+function expR(){
+  const S = P.sel;
+  if(!S) return '# Rode a seleção de variáveis (etapa 1) para gerar o script de reprodução em R.';
+  const q = s => '"' + String(s).replace(/"/g, '\\"') + '"', forced = S.labels.filter((_,i) => S.forced[i]);
+  return `# AHP Auditor ${VERSION} · reprodução da seleção de variáveis em R (somente base R)
+# Projeto: ${P.nome} · análise de ${S.data}
+# Resultado no app: ${S.keep.length} de ${S.labels.length} variáveis aceitas -> ${S.keep.map(i => S.labels[i]).join(', ')}
+
+dados <- read.csv2("pontos_amostrados.csv")   # separador ; e vírgula decimal; use read.csv() para , e ponto
+vars  <- c(${S.labels.map(q).join(', ')})
+x     <- na.omit(dados[, vars])
+nrow(x)   # no app: ${S.n}
+
+# 1. Correlação de Spearman (postos médios para empates)
+rho <- cor(x, method = "spearman")
+round(rho, 3)
+p <- outer(seq_along(vars), seq_along(vars), Vectorize(function(i, j)
+  if (i == j) NA else cor.test(x[[i]], x[[j]], method = "spearman", exact = FALSE)$p.value))
+dimnames(p) <- list(vars, vars)
+signif(p, 3)
+
+# 2. VIF = diag(inversa da correlação de Pearson) = 1 / (1 - R²) da regressão de cada variável sobre as demais
+#    (mesmos valores de car::vif e usdm::vif)
+vif <- function(d) diag(solve(cor(d)))
+round(vif(x), 2)
+
+# 3. Seleção iterativa (Naimi et al., 2014): primeiro correlação, depois VIF
+th_rho <- ${S.thrR}
+th_vif <- ${S.thrV}
+manter <- c(${forced.map(q).join(', ')})   # variáveis mantidas por decisão do pesquisador
+keep <- vars
+bloq <- character(0)
+repeat {
+  r <- abs(rho[keep, keep]); r[lower.tri(r, diag = TRUE)] <- 0
+  for (pr in bloq) { ab <- strsplit(pr, "|", fixed = TRUE)[[1]]; if (all(ab %in% keep)) r[ab[1], ab[2]] <- 0 }
+  if (max(r) <= th_rho) break
+  ij <- which(r == max(r), arr.ind = TRUE)[1, ]
+  a <- rownames(r)[ij[1]]; b <- colnames(r)[ij[2]]
+  if (a %in% manter && b %in% manter) { bloq <- c(bloq, paste(a, b, sep = "|")); next }
+  v <- vif(x[, keep])
+  sai <- if (a %in% manter) b else if (b %in% manter) a else if (abs(v[a] - v[b]) > 1e-9) {
+    if (v[a] > v[b]) a else b
+  } else {
+    ma <- mean(abs(rho[a, setdiff(keep, a)])); mb <- mean(abs(rho[b, setdiff(keep, b)]))
+    if (ma > mb + 1e-12) a else b
+  }
+  cat(sprintf("Removida (correlação): %s  |rho| = %.3f com %s\\n", sai, max(r), setdiff(c(a, b), sai)))
+  keep <- setdiff(keep, sai)
+}
+repeat {
+  if (length(keep) < 2) break
+  v <- vif(x[, keep])
+  if (max(v) <= th_vif) break
+  cand <- v[!(names(v) %in% manter) & v > th_vif]
+  if (!length(cand)) break
+  sai <- names(which.max(cand))
+  cat(sprintf("Removida (VIF): %s  VIF = %.2f\\n", sai, max(cand)))
+  keep <- setdiff(keep, sai)
+}
+keep                         # variáveis aceitas
+if (length(keep) > 1) round(vif(x[, keep]), 2)`;
+}
+const EXPS = {
+  rsel:{f:expR, note:'Script em R base que reproduz a seleção de variáveis com os mesmos limiares. Rode no RStudio para conferir os números do app.', file:'selecao_variaveis.R.txt'},
+  metpt:{f:() => metText('pt'), note:'Texto pronto para o capítulo de métodos. Revise os nomes das variáveis e ajuste ao estilo do programa.', file:'metodologia_ahp.txt'},
+  meten:{f:() => metText('en'), note:'English methods paragraph for the article.', file:'methods_ahp.txt'},
+  qgis:{f:F => expQGIS(F,'qgis'), note:'Cole a última linha na Calculadora Raster. As linhas com # são o cabeçalho de auditoria.', file:'equacao_qgis.txt'},
+  arc:{f:F => expQGIS(F,'arc'), note:'Cole a última linha na Raster Calculator do ArcGIS Pro.', file:'equacao_arcgis.txt'},
+  gee:{f:expGEE, note:'Substitua "stack" pelo seu ee.Image com uma banda por critério.', file:'indice_ahp_gee.txt'},
+  rc:{f:expRC, note:'Uma tabela por critério com classes, no formato do “Reclassificar por tabela” do QGIS.', file:'reclassificacao_ahp.txt'},
+  oat:{f:expOAT, note:'Uma equação por cenário, para gerar os mapas de sensibilidade em lote.', file:'cenarios_oat.txt'},
+  csv:{f:expCSV, note:'Cole numa planilha ou baixe como .csv.', file:'ahp_tabelas.csv'},
+  tex:{f:expTeX, note:'Tabela para o manuscrito (pacote booktabs).', file:'tabela_ahp_tex.txt'},
+  abnt:{f:expABNT, note:'Tabela em texto com título e fonte no padrão ABNT.', file:'tabela_ahp_abnt.txt'},
+  json:{f:() => buildJSON(), note:'Guarde como backup e anexe como material suplementar.', file:'auditoria_ahp.json'}
+};
+function vExportar(){
+  if(!EXPS[P.exp]) P.exp = 'metpt';
+  $$('#exp-tabs .tab').forEach(b => b.setAttribute('aria-selected', b.dataset.t === P.exp));
+  $('#csv-opts').hidden = P.exp !== 'csv'; $('#sel-csv').value = P.csvFmt;
+  $('#out').value = EXPS[P.exp].f(finalResult()); $('#out-note').textContent = EXPS[P.exp].note;
+  renderFigs();
+}
+$('#exp-tabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if(!b) return; P.exp = b.dataset.t; markDirty(); vExportar(); });
+$('#sel-csv').addEventListener('change', e => { P.csvFmt = e.target.value; markDirty(); vExportar(); });
+$('#btn-copy').addEventListener('click', () => { const ta = $('#out'), fb = () => { ta.focus(); ta.select(); toast('Texto selecionado: copie com Ctrl+C'); }; try{ navigator.clipboard.writeText(ta.value).then(() => toast('Copiado'), fb); }catch(e){ fb(); } });
+$('#btn-dl').addEventListener('click', () => { const base = sanitize([P.nome])[0].toLowerCase(); offerFile(base + '_' + EXPS[P.exp].file, $('#out').value); });
+async function offerFile(name, data){
+  if(!ACC.dl){ toast('Download indisponível aqui; use Copiar'); return; }
+  try{ await ACC.dl.save({filename:name, data}); toast('Arquivo salvo'); }catch(e){ if(e && e.code === 'declined') return; toast(e && e.code === 'rate_limited' ? 'Aguarde a janela anterior fechar' : 'Não foi possível baixar; use Copiar'); }
+}
+
+/* ================= figuras (SVG, estilo de revista) ================= */
+const FF = 'Arial, Helvetica, sans-serif';
+function svgWrap(w, h, inner){ return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" font-family="${FF}"><rect width="${w}" height="${h}" fill="#FFFFFF"/>${inner}</svg>`; }
+const xmlEsc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function ticks(max, n){ const raw = max/n, p = 10**Math.floor(Math.log10(raw)), st = [1,2,2.5,5,10].map(x => x*p).find(x => x >= raw) || raw; const out = []; for(let v=0; v <= max + 1e-9; v += st) out.push(+v.toFixed(6)); return out; }
+function figWeights(w, lab, mc){
+  const n = w.length, order = w.map((_,i) => i).sort((a,b) => w[b] - w[a]);
+  const labW = Math.min(190, 14 + 6.6*Math.max(...lab.map(x => x.length))), W = 640, rowH = 26, top = 12, H = top + rowH*n + 40, x0 = labW, x1 = W - 56;
+  const max = Math.max(...w, ...(mc ? mc.hi : [0]))*1.05, T = ticks(max, 5), sx = v => x0 + (x1 - x0)*v/T[T.length-1];
+  let g = T.map(t => `<line x1="${sx(t)}" y1="${top-4}" x2="${sx(t)}" y2="${top + rowH*n}" stroke="#E3E3E3"/><text x="${sx(t)}" y="${top + rowH*n + 16}" font-size="11" text-anchor="middle" fill="#333">${t.toFixed(2).replace('.', ',')}</text>`).join('');
+  order.forEach((i,r) => { const y = top + r*rowH; g += `<text x="${x0 - 8}" y="${y + rowH/2 + 4}" font-size="12" text-anchor="end" fill="#111">${xmlEsc(lab[i])}</text><rect x="${x0}" y="${y + 5}" width="${Math.max(0, sx(w[i]) - x0)}" height="${rowH - 10}" fill="#2F6E9E"/>`;
+    if(mc) g += `<line x1="${sx(mc.lo[i])}" y1="${y + rowH/2}" x2="${sx(mc.hi[i])}" y2="${y + rowH/2}" stroke="#111" stroke-width="1.4"/><line x1="${sx(mc.lo[i])}" y1="${y + 8}" x2="${sx(mc.lo[i])}" y2="${y + rowH - 8}" stroke="#111"/><line x1="${sx(mc.hi[i])}" y1="${y + 8}" x2="${sx(mc.hi[i])}" y2="${y + rowH - 8}" stroke="#111"/>`;
+    g += `<text x="${Math.max(sx(w[i]), mc ? sx(mc.hi[i]) : 0) + 6}" y="${y + rowH/2 + 4}" font-size="11" fill="#111">${w[i].toFixed(3).replace('.', ',')}</text>`; });
+  g += `<line x1="${x0}" y1="${top - 4}" x2="${x0}" y2="${top + rowH*n}" stroke="#111"/><text x="${(x0 + x1)/2}" y="${H - 6}" font-size="12" text-anchor="middle" fill="#111">Peso${mc ? ' (barras: IC 95% Monte Carlo)' : ''}</text>`;
+  return svgWrap(W, H, g);
+}
+function figOAT(w, m, lab){
+  const L = [-50,-40,-30,-20,-10,0,10,20,30,40,50].filter(p => scen(w, m, p/100) || p === 0), W = 640, H = 330, x0 = 52, x1 = 470, y0 = 16, y1 = 280;
+  const S = L.map(p => p === 0 ? w : scen(w, m, p/100)), max = Math.max(...S.flat())*1.08, T = ticks(max, 5), ymax = T[T.length-1];
+  const sx = p => x0 + (x1 - x0)*(p - L[0])/(L[L.length-1] - L[0]), sy = v => y1 - (y1 - y0)*v/ymax;
+  let g = T.map(t => `<line x1="${x0}" y1="${sy(t)}" x2="${x1}" y2="${sy(t)}" stroke="#E3E3E3"/><text x="${x0 - 6}" y="${sy(t) + 4}" font-size="11" text-anchor="end" fill="#333">${t.toFixed(2).replace('.', ',')}</text>`).join('');
+  g += L.map(p => `<text x="${sx(p)}" y="${y1 + 16}" font-size="11" text-anchor="middle" fill="#333">${p > 0 ? '+' : ''}${p}</text>`).join('');
+  g += `<line x1="${sx(0)}" y1="${y0}" x2="${sx(0)}" y2="${y1}" stroke="#999" stroke-dasharray="3 3"/><line x1="${x0}" y1="${y1}" x2="${x1}" y2="${y1}" stroke="#111"/><line x1="${x0}" y1="${y0}" x2="${x0}" y2="${y1}" stroke="#111"/>`;
+  w.forEach((_,i) => { const c = PAL[i % PAL.length], dash = i >= PAL.length ? ' stroke-dasharray="5 3"' : ''; g += `<polyline fill="none" stroke="${c}" stroke-width="${i === m ? 2.6 : 1.6}"${dash} points="${L.map((p,k) => sx(p) + ',' + sy(S[k][i])).join(' ')}"/>`; L.forEach((p,k) => g += `<circle cx="${sx(p)}" cy="${sy(S[k][i])}" r="${i === m ? 3 : 2}" fill="${c}"/>`); });
+  w.forEach((_,i) => { const y = y0 + 6 + i*18; g += `<line x1="${x1 + 16}" y1="${y}" x2="${x1 + 36}" y2="${y}" stroke="${PAL[i % PAL.length]}" stroke-width="${i === m ? 2.6 : 1.6}"/><text x="${x1 + 42}" y="${y + 4}" font-size="11" fill="#111"${i === m ? ' font-weight="bold"' : ''}>${xmlEsc(lab[i].length > 18 ? lab[i].slice(0,17) + '…' : lab[i])}</text>`; });
+  g += `<text x="${(x0 + x1)/2}" y="${H - 8}" font-size="12" text-anchor="middle" fill="#111">Variação no peso de ${xmlEsc(lab[m])} (%)</text><text transform="translate(14 ${(y0 + y1)/2}) rotate(-90)" font-size="12" text-anchor="middle" fill="#111">Peso</text>`;
+  return svgWrap(W, H, g);
+}
+function figROC(R){
+  const W = 420, H = 400, x0 = 52, x1 = 400, y0 = 14, y1 = 352, sx = v => x0 + (x1 - x0)*v, sy = v => y1 - (y1 - y0)*v;
+  let g = [0,.2,.4,.6,.8,1].map(t => `<line x1="${sx(t)}" y1="${y0}" x2="${sx(t)}" y2="${y1}" stroke="#E3E3E3"/><line x1="${x0}" y1="${sy(t)}" x2="${x1}" y2="${sy(t)}" stroke="#E3E3E3"/><text x="${sx(t)}" y="${y1 + 16}" font-size="11" text-anchor="middle" fill="#333">${t.toFixed(1).replace('.', ',')}</text><text x="${x0 - 6}" y="${sy(t) + 4}" font-size="11" text-anchor="end" fill="#333">${t.toFixed(1).replace('.', ',')}</text>`).join('');
+  g += `<line x1="${sx(0)}" y1="${sy(0)}" x2="${sx(1)}" y2="${sy(1)}" stroke="#999" stroke-dasharray="4 3"/><polyline fill="none" stroke="#2F6E9E" stroke-width="2.2" points="${R.pts.map(([x,y]) => sx(x) + ',' + sy(y)).join(' ')}"/>`;
+  g += `<rect x="${sx(.5)}" y="${sy(.2) - 18}" width="${x1 - sx(.5) - 6}" height="40" fill="#FFFFFF" stroke="#CCC"/><text x="${sx(.5) + 8}" y="${sy(.2)}" font-size="12" fill="#111">AUC = ${R.auc.toFixed(3).replace('.', ',')}</text><text x="${sx(.5) + 8}" y="${sy(.2) + 15}" font-size="11" fill="#333">IC 95%: ${R.lo.toFixed(3).replace('.', ',')}–${R.hi.toFixed(3).replace('.', ',')}</text>`;
+  g += `<line x1="${x0}" y1="${y1}" x2="${x1}" y2="${y1}" stroke="#111"/><line x1="${x0}" y1="${y0}" x2="${x0}" y2="${y1}" stroke="#111"/><text x="${(x0 + x1)/2}" y="${H - 8}" font-size="12" text-anchor="middle" fill="#111">1 − especificidade</text><text transform="translate(14 ${(y0 + y1)/2}) rotate(-90)" font-size="12" text-anchor="middle" fill="#111">Sensibilidade</text>`;
+  return svgWrap(W, H, g);
+}
+function divColor(r){ // azul (negativa) – branco – vermelho (positiva), RdBu
+  const neg = [33,102,172], pos = [178,24,43], t = Math.min(1, Math.abs(r)), c = r < 0 ? neg : pos;
+  return 'rgb(' + c.map(v => Math.round(255 + (v - 255)*t)).join(',') + ')';
+}
+function figCorr(S){
+  const L = S.labels, k = L.length, cell = Math.max(30, Math.min(54, Math.floor(440/k))), lw = Math.min(170, 12 + 6.4*Math.max(...L.map(x => x.length)));
+  const x0 = lw, y0 = 10, W = x0 + cell*k + 90, H = y0 + cell*k + Math.min(150, 10 + 6.4*Math.max(...L.map(x => x.length)));
+  let g = '';
+  for(let i=0;i<k;i++) for(let j=0;j<=i;j++){
+    const x = x0 + j*cell, y = y0 + i*cell, r = S.rho[i][j], p = i === j ? null : S.p[i][j], s = p == null ? '' : p < .001 ? '***' : p < .01 ? '**' : p < .05 ? '*' : '';
+    g += `<rect x="${x}" y="${y}" width="${cell}" height="${cell}" fill="${i === j ? '#F2F2F2' : divColor(r)}" stroke="#FFFFFF"/>`;
+    if(i !== j && Math.abs(r) > S.thrR) g += `<rect x="${x + 1.5}" y="${y + 1.5}" width="${cell - 3}" height="${cell - 3}" fill="none" stroke="#111" stroke-width="2"/>`;
+    g += `<text x="${x + cell/2}" y="${y + cell/2 + (s ? 1 : 4)}" font-size="${cell < 38 ? 9.5 : 11}" text-anchor="middle" fill="${Math.abs(r) > .6 && i !== j ? '#FFFFFF' : '#111'}">${i === j ? '1' : r.toFixed(2).replace('.', ',')}</text>`;
+    if(s) g += `<text x="${x + cell/2}" y="${y + cell/2 + 12}" font-size="9" text-anchor="middle" fill="${Math.abs(r) > .6 ? '#FFFFFF' : '#333'}">${s}</text>`;
+  }
+  L.forEach((x,i) => { g += `<text x="${x0 - 6}" y="${y0 + i*cell + cell/2 + 4}" font-size="11" text-anchor="end" fill="#111">${xmlEsc(x)}</text><text transform="translate(${x0 + i*cell + cell/2 + 4} ${y0 + k*cell + 8}) rotate(-50)" font-size="11" text-anchor="end" fill="#111">${xmlEsc(x)}</text>`; });
+  const lx = x0 + cell*k + 30, lh = Math.min(200, cell*k), ly = y0;
+  for(let s=0;s<40;s++){ const r = 1 - 2*s/39; g += `<rect x="${lx}" y="${ly + s*lh/40}" width="14" height="${lh/40 + .5}" fill="${divColor(r)}"/>`; }
+  g += `<rect x="${lx}" y="${ly}" width="14" height="${lh}" fill="none" stroke="#999"/>` + [1,.5,0,-.5,-1].map((v,q) => `<text x="${lx + 20}" y="${ly + q*lh/4 + 4}" font-size="10" fill="#333">${v.toFixed(1).replace('.', ',')}</text>`).join('') + `<text x="${lx}" y="${ly + lh + 16}" font-size="11" fill="#111">ρ</text>`;
+  return svgWrap(W, H, g);
+}
+function figVIF(S){
+  const L = S.labels, k = L.length, lw = Math.min(180, 14 + 6.6*Math.max(...L.map(x => x.length))), W = 640, rowH = 30, top = 22, H = top + rowH*k + 44, x0 = lw, x1 = W - 70;
+  const fin = v => isFinite(v) ? v : null, vals = [...S.vif0.map(fin), ...S.vifF.map(v => v == null ? null : fin(v))].filter(v => v != null);
+  const max = Math.max(S.thrV*1.25, ...vals)*1.05, T = ticks(max, 5), sx = v => x0 + (x1 - x0)*Math.min(v, T[T.length-1])/T[T.length-1], keep = new Set(S.keep);
+  let g = T.map(t => `<line x1="${sx(t)}" y1="${top - 6}" x2="${sx(t)}" y2="${top + rowH*k}" stroke="#E3E3E3"/><text x="${sx(t)}" y="${top + rowH*k + 15}" font-size="11" text-anchor="middle" fill="#333">${String(t).replace('.', ',')}</text>`).join('');
+  L.forEach((x,i) => { const y = top + i*rowH, v0 = isFinite(S.vif0[i]) ? S.vif0[i] : T[T.length-1], vf = S.vifF[i];
+    g += `<text x="${x0 - 8}" y="${y + rowH/2 + 4}" font-size="12" text-anchor="end" fill="${keep.has(i) ? '#111' : '#888'}">${xmlEsc(x)}</text>`;
+    g += `<rect x="${x0}" y="${y + 4}" width="${Math.max(1, sx(v0) - x0)}" height="${(rowH - 10)/2}" fill="#BDBDBD"/>`;
+    if(vf != null) g += `<rect x="${x0}" y="${y + 4 + (rowH - 10)/2}" width="${Math.max(1, sx(vf) - x0)}" height="${(rowH - 10)/2}" fill="#2F6E9E"/>`;
+    g += `<text x="${sx(v0) + 5}" y="${y + 4 + (rowH - 10)/2 - 2}" font-size="10" fill="#555">${isFinite(S.vif0[i]) ? S.vif0[i].toFixed(1).replace('.', ',') : '∞'}</text>`;
+    if(vf != null) g += `<text x="${sx(vf) + 5}" y="${y + rowH - 7}" font-size="10" fill="#111">${vf.toFixed(1).replace('.', ',')}</text>`; else g += `<text x="${x0 + 4}" y="${y + rowH - 7}" font-size="10" fill="#888">removida</text>`; });
+  g += `<line x1="${sx(S.thrV)}" y1="${top - 10}" x2="${sx(S.thrV)}" y2="${top + rowH*k}" stroke="#B2182B" stroke-width="1.6" stroke-dasharray="5 3"/><text x="${sx(S.thrV) + 4}" y="${top - 10}" font-size="10" fill="#B2182B">limiar ${String(S.thrV).replace('.', ',')}</text>`;
+  g += `<line x1="${x0}" y1="${top - 6}" x2="${x0}" y2="${top + rowH*k}" stroke="#111"/><rect x="${x0}" y="${H - 18}" width="10" height="10" fill="#BDBDBD"/><text x="${x0 + 14}" y="${H - 9}" font-size="11" fill="#111">VIF inicial</text><rect x="${x0 + 100}" y="${H - 18}" width="10" height="10" fill="#2F6E9E"/><text x="${x0 + 114}" y="${H - 9}" font-size="11" fill="#111">VIF após a seleção</text>`;
+  return svgWrap(W, H, g);
+}
+async function saveFig(base, svg, fmt){
+  if(fmt === 'svg'){ offerFile(base + '.svg', svg); return; }
+  try{
+    const vb = svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/), w = +vb[1], h = +vb[2], scale = 2008/w;
+    const url = URL.createObjectURL(new Blob([svg], {type:'image/svg+xml'})), img = new Image();
+    await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
+    const cv = document.createElement('canvas'); cv.width = Math.round(w*scale); cv.height = Math.round(h*scale);
+    const cx = cv.getContext('2d'); cx.fillStyle = '#FFFFFF'; cx.fillRect(0,0,cv.width,cv.height); cx.drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url);
+    const blob = await new Promise(r => cv.toBlob(r, 'image/png')); offerFile(base + '.png', blob);
+  }catch(err){ toast('Não foi possível gerar o PNG; baixe o SVG'); }
+}
+let FIGS = [];
+function renderFigs(){
+  if(route !== 'exportar') return;
+  const F = finalResult(), lab = names();
+  FIGS = [];
+  if(P.sel) FIGS.push({id:'spearman', t:'Figura · Correlação de Spearman entre as variáveis candidatas', svg:figCorr(P.sel)}, {id:'vif', t:'Figura · VIF antes e depois da seleção', svg:figVIF(P.sel)});
+  FIGS.push({id:'pesos', t:'Figura · Pesos dos critérios' + (P.mc.res ? ' com IC 95%' : ''), svg:figWeights(F.w, lab, P.mc.res)}, {id:'oat', t:'Figura · Sensibilidade OAT (' + lab[P.oatM] + ')', svg:figOAT(F.w, P.oatM, lab)});
+  if(VAL.lastR) FIGS.push({id:'roc', t:'Figura · Curva ROC', svg:figROC(VAL.lastR)});
+  $('#figs').innerHTML = FIGS.map((x,k) => `<div style="display:flex;flex-direction:column;gap:8px"><div class="row between"><h3>${esc(x.t)}</h3><div class="row">${ACC.dl ? `<button class="btn sm" type="button" data-fig="${k}" data-fmt="svg">Baixar SVG</button><button class="btn sm primary" type="button" data-fig="${k}" data-fmt="png">Baixar PNG 300 dpi</button>` : '<span class="note">Download indisponível nesta visualização</span>'}</div></div><div class="figure">${x.svg}</div></div>`).join('') + (VAL.lastR ? '' : '<p class="note">A curva ROC aparece aqui depois de calcular a validação nesta sessão.</p>');
+}
+$('#figs').addEventListener('click', async e => {
+  const b = e.target.closest('[data-fig]'); if(!b) return; const x = FIGS[+b.dataset.fig], base = sanitize([P.nome])[0].toLowerCase() + '_' + x.id;
+  saveFig(base, x.svg, b.dataset.fmt);
+});
+
+/* ================= importação ================= */
+$('#imp-file').addEventListener('change', e => { const file = e.target.files[0]; if(!file) return; const r = new FileReader(); r.onload = () => { $('#imp').value = r.result; $('#imp-msg').textContent = 'Arquivo lido. Clique em Importar.'; }; r.readAsText(file); });
+$('#btn-imp').addEventListener('click', () => {
+  try{ const txt = $('#imp').value, J = JSON.parse(txt); let p; if(J.criteria && J.experts && !J.matrices) p = fromV1(J); else p = projectFromJSON(txt); addProject(p); vProjeto(); renderTop(); $('#imp-msg').textContent = ''; toast('Projeto importado e aberto'); }
+  catch(e){ $('#imp-msg').innerHTML = `<span class="crit-t">Não foi possível importar: ${esc(e.message)}</span>`; }
+});
+
+/* ================= testes ================= */
+let TESTS_OK = null;
+function mk(up, n){ const M = ident(n); for(const k in up){ const [i,j] = k.split('-').map(Number); M[i][j] = up[k]; M[j][i] = 1/up[k]; } return M; }
+function runTests(){
+  const ok = (x,y,t) => Math.abs(x - y) <= (t || 6e-5), vecOk = (a,b,t) => a.every((v,i) => ok(v, b[i], t));
+  const cases = [
+    {nome:'Caso 1 · n = 3 consistente', M:mk({'0-1':3,'0-2':5,'1-2':3},3), ev:[.6370,.2583,.1047], ari:[.6333,.2605,.1062], geo:[.6370,.2583,.1047], lam:3.0385, CI:.0193, CR:.0332},
+    {nome:'Caso 2 · n = 4 quase perfeito', M:mk({'0-1':2,'0-2':3,'0-3':5,'1-2':2,'1-3':3,'2-3':2},4), ev:[.4829,.2720,.1570,.0882], ari:[.4824,.2718,.1575,.0883], geo:[.4832,.2717,.1569,.0882], lam:4.0145, CI:.0048, CR:.0054},
+    {nome:'Caso 3 · n = 3 intransitivo', M:mk({'0-1':9,'0-2':1/9,'1-2':9},3), ev:[1/3,1/3,1/3], ari:[1/3,1/3,1/3], geo:[1/3,1/3,1/3], lam:10.1111, CI:3.5556, CR:6.1303}
+  ];
+  const rows = cases.map(c => { const a = analyze(c.M, 'ev', 'saaty'); return {nome:c.nome, det:`λmax ${f(a.lam,4)} · CI ${f(a.CI,4)} · CR ${f(a.CR,4)}`, pass:vecOk(a.W.ev,c.ev) && vecOk(a.W.ari,c.ari) && vecOk(a.W.geo,c.geo) && ok(a.lam,c.lam) && ok(a.CI,c.CI) && ok(a.CR,c.CR)}; });
+  { const a = analyze(ident(4), 'ev', 'saaty'); rows.push({nome:'Matriz identidade (n = 4)', det:`w ${f(a.w[0],4)} · CR ${f(a.CR,4)}`, pass:vecOk(a.w,[.25,.25,.25,.25],1e-9) && ok(a.CR,0,1e-9)}); }
+  { const w0 = [.4,.3,.2,.1], M = w0.map(x => w0.map(y => x/y)), a = analyze(M, 'ev', 'saaty'), md = Math.max(...a.D.flat()); rows.push({nome:'Matriz consistente de w conhecido', det:`δ máx. ${md.toExponential(1)}`, pass:vecOk(a.w,w0,1e-9) && md < 1e-9}); }
+  { const M = cases[1].M, G = wgm([M, M.map(r => r.slice())], [.5,.5]), d = Math.max(...G.flat().map((v,k) => Math.abs(v - M.flat()[k]))); rows.push({nome:'AIJ com especialistas idênticos', det:`diferença ${d.toExponential(1)}`, pass:d < 1e-12}); }
+  { const t3 = triads(cases[2].M).length, t1 = triads(cases[0].M).length; rows.push({nome:'Transitividade: detecta o ciclo do caso 3', det:`ciclos: caso 3 = ${t3}, caso 1 = ${t1}`, pass:t3 === 1 && t1 === 0}); }
+  { const M = cases[1].M, a = monteCarloSync([M],[1],'aij','ev','saaty',300,1,42), b = monteCarloSync([M],[1],'aij','ev','saaty',300,1,42); rows.push({nome:'Monte Carlo reprodutível com a mesma semente', det:`média C1 ${f(a.mean[0],4)} = ${f(b.mean[0],4)}`, pass:a.mean.every((v,i) => v === b.mean[i]) && a.lo[0] <= a.base[0] && a.hi[0] >= a.base[0]}); }
+  { const r1 = roc([{s:.9,y:1},{s:.8,y:1},{s:.3,y:0},{s:.1,y:0}]), r2 = roc([{s:.9,y:1},{s:.7,y:0},{s:.6,y:1},{s:.2,y:0}]); rows.push({nome:'ROC: separação perfeita e caso conhecido', det:`AUC ${f(r1.auc,3)} e ${f(r2.auc,3)} (esperado 1 e 0,75)`, pass:ok(r1.auc,1,1e-12) && ok(r2.auc,.75,1e-12)}); }
+  { const s2 = projectFromJSON(buildJSON(P)), keep = P; let F1 = finalResult(); P = s2; const F2 = finalResult(); P = keep; const d = Math.max(...F1.w.map((v,i) => Math.abs(v - F2.w[i]))); rows.push({nome:'JSON exportado e reimportado', det:`diferença de pesos ${d.toExponential(1)}`, pass:d < 1e-12}); }
+  { const x = [1,2,2,3,5,4,6], y = [2,1,4,3,3,6,5], r = pearson(ranks(x), ranks(y)), p = pCor(r, 7), r5 = pearson(ranks([1,2,3,4,5]), ranks([2,1,4,3,5])), p5 = pCor(r5, 5);
+    rows.push({nome:'Spearman com empates e valor-p (referência SciPy/R)', det:`ρ ${f(r,6)} p ${f(p,6)} · ρ ${f(r5,3)} p ${f(p5,6)}`, pass:ok(r,.618182,1e-6) && ok(p,.138979,1e-6) && ok(r5,.8,1e-12) && ok(p5,.104088,1e-6)}); }
+  { const X = [[1,2,3],[2,1,5],[3,4,4],[4,3,8],[5,6,7],[6,5,9],[7,8,8]], cols = [0,1,2].map(j => X.map(r => r[j])), v = vifOf(cols), vs = vifOf([[1,2,3,4],[2,4,6,8],[1,0,1,0]]);
+    rows.push({nome:'VIF (referência numpy, = car::vif)', det:`${v.map(z => f(z,4)).join(' · ')} · colinear perfeita: ${isFinite(vs[0]) ? 'falhou' : '∞'}`, pass:vecOk(v,[67.648438,24.304688,20.625],1e-5) && !isFinite(vs[0])}); }
+  { const a = [1,2,3,4,5,6,7,8], cols = [a, a.map(v => v*2 + (v % 2)), a.map(v => (v*7) % 5), a.map(v => (v*3) % 4)], k = cols.length, rk = cols.map(ranks);
+    const rho = cols.map((_,i) => cols.map((_,j) => i === j ? 1 : pearson(rk[i], rk[j]))), res = selectVars(cols, rho, .7, 5, [false,false,false,false]), res2 = selectVars(cols, rho, .7, 5, [true,false,false,false]);
+    rows.push({nome:'Seleção iterativa remove o redundante e respeita “manter”', det:`sem forçar: mantém ${res.keep.map(i => 'V' + (i+1)).join(',')} · forçando V1: mantém ${res2.keep.map(i => 'V' + (i+1)).join(',')}`, pass:res.keep.length === 3 && !(res.keep.includes(0) && res.keep.includes(1)) && res2.keep.includes(0) && !res2.keep.includes(1)}); }
+  const np = rows.filter(r => r.pass).length; TESTS_OK = np === rows.length;
+  $('#tests-sum').innerHTML = TESTS_OK ? `<span class="pill ok">${np} de ${rows.length} testes aprovados</span>` : `<span class="pill crit">${rows.length - np} teste(s) falharam</span>`;
+  $('#tests').innerHTML = `<table class="m"><thead><tr><th class="rl">Teste</th><th class="rl">Obtido</th><th>Resultado</th></tr></thead><tbody>${rows.map(r => `<tr><td class="rl">${r.nome}</td><td class="rl" style="font-family:var(--f-mono);font-size:.76rem">${r.det}</td><td class="${r.pass ? 'ok-t' : 'crit-t'}">${r.pass ? 'aprovado' : 'falhou'}</td></tr>`).join('')}</tbody></table>`;
+  renderTop(); return TESTS_OK;
+}
+$('#btn-tests').addEventListener('click', runTests);
+
+/* ================= util ================= */
+let toastT;
+function toast(msg){ let el = $('.toast'); if(!el){ el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role','status'); document.body.appendChild(el); } el.textContent = msg; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => el.hidden = true, 2400); }
+
+/* ================= início ================= */
+loadLocal();
+window.addEventListener('hashchange', () => { go(); banner(); });
+go(); runTests(); initAccount();
+</script>
+
+</body></html>

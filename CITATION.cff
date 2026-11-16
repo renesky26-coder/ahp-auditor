@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "Se usar esta calculadora em trabalhos acadêmicos, cite assim."
+title: "AHP Auditor: calculadora AHP auditável para análise multicritério em SIG"
+authors:
+  - family-names: "Jean Mary"
+    given-names: "Renesky"
+type: software
+license: MIT
+version: "1.0.0"
+date-released: "2026-11-16"
+repository-code: "https://github.com/renesky26-coder/ahp-auditor"
+keywords: [AHP, Saaty, multicriteria, GIS, consistency ratio, VIF, Spearman, Monte Carlo, sensitivity]
