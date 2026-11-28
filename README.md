@@ -2,7 +2,7 @@
 
 Calculadora do **Processo Analítico Hierárquico** (AHP, Saaty) feita para dissertações e artigos: mostra cada etapa do cálculo, confere a consistência dos julgamentos, testa a robustez dos pesos e exporta tudo pronto para QGIS, ArcGIS e Google Earth Engine. O fluxo vai da **seleção de variáveis** (Spearman e VIF) até os **pesos finais** e a **validação** do mapa.
 
-Autor: **Renesky Jean Mary**
+Autor: **Renesky Jean Mary** · Versão atual: **2.2.0** ([histórico](CHANGELOG.md)) · [Métodos e fórmulas](docs/metodos.md)
 
 **▶ Usar online:** https://renesky26-coder.github.io/ahp-auditor/ (ou baixe o `index.html` e abra no navegador). Os cálculos acontecem no próprio navegador, e os projetos ficam salvos nele.
 
@@ -18,10 +18,12 @@ Autor: **Renesky Jean Mary**
 | **04 Classes** | Pesos das classes dentro de cada critério |
 | **05 Resultados** | Pesos por autovetor principal, média geométrica ou média aritmética das colunas normalizadas; λmax, CI, **CR** (limiar por n) e GCI; detecção do par mais inconsistente e de julgamentos circulares |
 | **06 Incerteza** | **Monte Carlo** (perturbação da escala, IC 95%, estabilidade do ranking) e sensibilidade um-de-cada-vez (Chen et al., 2010) |
-| **07 Validação** | **ROC/AUC** contra pontos de inventário |
-| **08 Exportar** | Expressões para QGIS, ArcGIS e GEE; CSV; LaTeX; texto de metodologia em português e inglês (ABNT); JSON de auditoria; figuras para publicação |
+| **07 Sensibilidade global** | Índices de **Sobol** de primeira ordem e totais (Saltelli et al., 2010; Jansen, 1999), com IC 95% e convergência: quais julgamentos controlam os pesos e, de forma espacialmente explícita, quais pesos controlam o mapa |
+| **08 Validação** | **ROC/AUC** e razão de frequência contra pontos de inventário |
+| **09 Exportar** | Expressões para QGIS, ArcGIS e GEE; tabelas de reclassificação; CSV; LaTeX; ABNT; texto de metodologia em português e inglês; JSON de auditoria completo; scripts de conferência em R; figuras para publicação |
 | **Especialistas** | Painel com vários especialistas, agregação AIJ/AIP e questionário remoto |
-| **Testes** | Casos de referência conferidos até a 4ª casa decimal ao abrir o app |
+| **Testes** | 17 testes de referência rodam ao abrir o app (AHP, Spearman, VIF, Sobol, ROC, JSON) |
+| **Versões** | Versão em uso, histórico e referência ABNT do software; aviso quando um resultado veio de versão anterior |
 
 <p>
 <img src="docs/prints/ahp-2-resultados-consistencia.jpg" width="49%" alt="Resultados e consistência">
@@ -32,6 +34,30 @@ Autor: **Renesky Jean Mary**
 <img src="docs/prints/ahp-5-spearman-vif-graficos.jpg" width="49%" alt="Spearman e VIF">
 </p>
 
+## Verificação dos cálculos
+
+Os resultados do app foram conferidos com implementações independentes:
+
+- **Testes internos:** 17 casos com resultado conhecido, incluindo a função de Ishigami para os índices de Sobol, rodam a cada abertura (etapa *Testes*).
+- **Python** (`tests/conferencia.py`): NumPy, SciPy, statsmodels e SALib recalculam tudo a partir do JSON de auditoria. No projeto de exemplo, 19 de 19 itens foram aprovados, e os grupos AIJ e AIP também conferem. Nos estimadores de Sobol, app e SALib diferem em menos de 10⁻¹⁴ com as mesmas amostras.
+- **R** (`tests/conferencia.R`, também exportado pelo app já com os dados do projeto): R base + `jsonlite`, com comparação opcional ao pacote `usdm`.
+
+Uso: exporte o **JSON de auditoria** e os CSVs de pontos e rode
+
+```
+python tests/conferencia.py auditoria_ahp.json pontos_amostrados.csv pontos_fuzzy.csv
+```
+
+ou abra `tests/conferencia.R` no RStudio. A saída vai para o apêndice ou o material suplementar.
+
+## Como citar
+
+Cite a versão usada nos resultados (cada exportação traz o número dela):
+
+> JEAN MARY, Renesky. **AHP Auditor**: calculadora AHP auditável para análise multicritério em SIG. Versão 2.2.0. [S. l.]: GitHub, 2026. Software. Disponível em: https://github.com/renesky26-coder/ahp-auditor.
+
+Cada versão publicada como *release* recebe um DOI no Zenodo, que deve ser acrescentado à referência.
+
 ## Referências principais
 
 - Saaty, T. L. (1980). *The Analytic Hierarchy Process*. New York: McGraw-Hill.
@@ -40,8 +66,10 @@ Autor: **Renesky Jean Mary**
 - Forman, E.; Peniwati, K. (1998). Aggregating individual judgments and priorities with the analytic hierarchy process. *European Journal of Operational Research*, 108(1), 165–169.
 - Chen, Y.; Yu, J.; Khan, S. (2010). Spatial sensitivity analysis of multi-criteria weights in GIS-based land suitability evaluation. *Environmental Modelling & Software*, 25(12), 1582–1591.
 - Naimi, B. et al. (2014). Where is positional uncertainty a problem for species distribution modelling? *Ecography*, 37(2), 191–203.
+- Saltelli, A. et al. (2010). Variance based sensitivity analysis of model output: design and estimator for the total sensitivity index. *Computer Physics Communications*, 181(2), 259–270.
+- Saltelli, A.; Annoni, P. (2010). How to avoid a perfunctory sensitivity analysis. *Environmental Modelling & Software*, 25(12), 1508–1517.
 
-A lista completa está no rodapé do app.
+A lista completa está em [docs/metodos.md](docs/metodos.md).
 
 ## Licença
 

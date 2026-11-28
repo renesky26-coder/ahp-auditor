@@ -27,6 +27,7 @@
   --ok:#5CC08A; --warn:#E3B24A; --crit:#F07462; color-scheme:dark;
 }
 body{background:var(--bg);color:var(--ink);font:15px/1.55 var(--f-body)}
+[hidden]{display:none!important}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
 *{box-sizing:border-box}
 h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0}
@@ -198,11 +199,13 @@ footer{font-size:.78rem;color:var(--muted);max-width:90ch}
       <a href="#classes"><span class="n">04</span><span>Classes</span><span class="dot" data-d="cls"></span></a>
       <a href="#resultados"><span class="n">05</span><span>Resultados</span><span class="dot" data-d="cr"></span></a>
       <a href="#incerteza"><span class="n">06</span><span>Incerteza</span><span class="dot" data-d="mc"></span></a>
-      <a href="#validacao"><span class="n">07</span><span>Validação</span><span class="dot" data-d="val"></span></a>
-      <a href="#exportar"><span class="n">08</span><span>Exportar</span><span class="dot"></span></a>
+      <a href="#sobol"><span class="n">07</span><span>Sensibilidade global</span><span class="dot" data-d="sobol"></span></a>
+      <a href="#validacao"><span class="n">08</span><span>Validação</span><span class="dot" data-d="val"></span></a>
+      <a href="#exportar"><span class="n">09</span><span>Exportar</span><span class="dot"></span></a>
       <div class="sep"></div>
       <a href="#especialistas"><span class="n">··</span><span>Especialistas</span><span class="dot" data-d="exp"></span></a>
       <a href="#testes"><span class="n">··</span><span>Testes</span><span class="dot" data-d="tests"></span></a>
+      <a href="#versoes"><span class="n">··</span><span>Versões</span><span class="dot"></span></a>
     </nav>
     <main id="main">
 
@@ -316,7 +319,7 @@ footer{font-size:.78rem;color:var(--muted);max-width:90ch}
 
 <!-- INCERTEZA -->
 <section class="view" data-view="incerteza" hidden>
-  <div class="vhead"><span class="eyebrow">Etapa 6</span><h2>Incerteza e sensibilidade</h2><p class="lede">Dois testes complementares: Monte Carlo mede quanto os pesos variam se cada julgamento estivesse um passo acima ou abaixo; OAT mostra o efeito de variar um peso de cada vez.</p></div>
+  <div class="vhead"><span class="eyebrow">Etapa 6</span><h2>Incerteza e sensibilidade</h2><p class="lede">Dois testes complementares: Monte Carlo mede quanto os pesos variam se cada julgamento estivesse um passo acima ou abaixo; OAT mostra o efeito de variar um peso de cada vez. Para a análise global, que varia todos os fatores juntos, use a etapa <a href="#sobol">Sensibilidade global</a>.</p></div>
   <div class="card">
     <h3>Simulação de Monte Carlo</h3>
     <p class="formula">a′<sub>ij</sub> = valor da escala de Saaty deslocado ±k posições, sorteio uniforme · pesos recalculados em cada iteração</p>
@@ -340,9 +343,55 @@ footer{font-size:.78rem;color:var(--muted);max-width:90ch}
   </div>
 </section>
 
+<!-- SOBOL -->
+<section class="view" data-view="sobol" hidden>
+  <div class="vhead"><span class="eyebrow">Etapa 7</span><h2>Sensibilidade global de Sobol</h2><p class="lede">Varia todos os fatores ao mesmo tempo e decompõe a variância do resultado: o índice de primeira ordem (S) mede o efeito de cada fator sozinho; o índice total (S<sub>T</sub>) soma esse efeito a todas as interações. É a abordagem recomendada no lugar da análise um-de-cada-vez (Saltelli &amp; Annoni, 2010).</p></div>
+  <div class="card soft">
+    <p class="formula">S<sub>i</sub> = (1/N) Σ f(B)·[f(A<sub>B</sub><sup>(i)</sup>) − f(A)] / V(Y) &nbsp;(Saltelli et al., 2010) · S<sub>Ti</sub> = (1/2N) Σ [f(A) − f(A<sub>B</sub><sup>(i)</sup>)]² / V(Y) &nbsp;(Jansen, 1999)</p>
+    <p class="note">Custo: N·(k + 2) avaliações do modelo, com k fatores. IC 95% por médias de 16 lotes (t de Student). Saídas múltiplas (vários pesos ou vários pontos) são resumidas pela média dos índices ponderada pela variância de cada saída (Gamboa et al., 2013). S<sub>T</sub> ≥ S; a diferença indica interações; S<sub>T</sub> próximo de zero (ex.: &lt; 0,01) indica fator não influente.</p>
+  </div>
+  <div class="tabs" role="tablist" id="sb-tabs"><button class="tab" role="tab" data-m="A" type="button">Julgamentos → pesos</button><button class="tab" role="tab" data-m="B" type="button">Pesos → índice nos pontos (espacial)</button></div>
+  <div class="card" id="sb-A">
+    <h3>Quais julgamentos controlam os pesos?</h3>
+    <p class="note">Fatores: cada julgamento do triângulo superior, deslocado de forma contínua e uniforme em até ±k posições da escala de Saaty (interpolação logarítmica). Saídas: os pesos de todos os critérios e o CR. Com vários especialistas, o deslocamento de um par vale para todos e a agregação AIJ/AIP é refeita a cada avaliação. Não precisa de dados espaciais.</p>
+    <div class="row">
+      <div class="field"><label for="sa-n">N (amostras base)</label><select id="sa-n"><option>512</option><option selected>1024</option><option>2048</option><option>4096</option></select></div>
+      <div class="field"><label for="sa-k">Incerteza do julgamento</label><select id="sa-k"><option value="1" selected>±1 posição da escala</option><option value="2">±2 posições da escala</option></select></div>
+      <div class="field"><label for="sa-seed">Semente</label><input type="number" id="sa-seed" value="2026" step="1"></div>
+      <button class="btn primary" id="sa-run" type="button">Calcular índices de Sobol</button>
+    </div>
+    <p class="note" id="sa-cost"></p>
+    <div class="progress" id="sa-prog" hidden><i></i></div>
+    <div id="sa-out"></div>
+  </div>
+  <div class="card" id="sb-B">
+    <h3>Quais pesos controlam o mapa?</h3>
+    <p class="note">Abordagem espacialmente explícita (Ligmann-Zielinska &amp; Jankowski, 2014; Feizizadeh et al., 2014). Fatores: os pesos dos critérios, variando de forma independente e uniforme e renormalizados para somar 1. Saída: o índice de suscetibilidade (Σ w·z) em cada ponto. Cole a tabela com os valores <strong>já fuzzificados (0–1)</strong> dos critérios em pontos aleatórios; colunas de ID e coordenadas são mantidas para devolver o resultado ao QGIS.</p>
+    <textarea id="sb-in" style="min-height:110px" placeholder="id;x;y;Declividade;Dist_drenagem;Precipitacao;NDVI&#10;1;754210;7184330;0,82;0,41;0,66;0,30&#10;..." aria-label="Valores fuzzificados nos pontos"></textarea>
+    <div class="row"><input type="file" id="sb-file" accept=".csv,.txt,text/csv,text/plain"><button class="btn" id="sb-demo" type="button">Carregar dados de demonstração</button><span class="note" id="sb-read"></span></div>
+    <div class="scroll" id="sb-map"></div>
+    <div class="row">
+      <div class="field"><label for="sb-unc">Faixa dos pesos</label><select id="sb-unc"><option value="10">±10% de cada peso</option><option value="20" selected>±20% de cada peso</option><option value="30">±30% de cada peso</option><option value="50">±50% de cada peso</option><option value="mc">IC 95% do Monte Carlo</option></select></div>
+      <div class="field"><label for="sb-n">N (amostras base)</label><select id="sb-n"><option>512</option><option selected>1024</option><option>2048</option><option>4096</option></select></div>
+      <div class="field"><label for="sb-seed">Semente</label><input type="number" id="sb-seed" value="2026" step="1"></div>
+      <button class="btn primary" id="sb-run" type="button">Calcular índices de Sobol</button>
+    </div>
+    <div id="sb-msg"></div>
+    <div class="progress" id="sb-prog" hidden><i></i></div>
+    <div id="sb-out"></div>
+  </div>
+</section>
+
+<!-- VERSÕES -->
+<section class="view" data-view="versoes" hidden>
+  <div class="vhead"><span class="eyebrow">Reprodutibilidade</span><h2>Versão e citação</h2><p class="lede">Cite a versão exata usada nos resultados. Cada resultado salvo guarda a versão do app que o calculou, e todas as exportações levam esse carimbo.</p></div>
+  <div class="card" id="ver-cite"></div>
+  <div class="card"><h3>Histórico de versões</h3><div id="ver-log" style="display:flex;flex-direction:column;gap:12px"></div></div>
+</section>
+
 <!-- VALIDAÇÃO -->
 <section class="view" data-view="validacao" hidden>
-  <div class="vhead"><span class="eyebrow">Etapa 7</span><h2>Validação com o inventário</h2><p class="lede">Exporte do QGIS uma tabela com o valor do índice AHP em pontos de ocorrência (1) e em pontos de fundo distribuídos pela área de estudo (0). O app calcula a curva ROC, a AUC e a razão de frequência por classe.</p></div>
+  <div class="vhead"><span class="eyebrow">Etapa 8</span><h2>Validação com o inventário</h2><p class="lede">Exporte do QGIS uma tabela com o valor do índice AHP em pontos de ocorrência (1) e em pontos de fundo distribuídos pela área de estudo (0). O app calcula a curva ROC, a AUC e a razão de frequência por classe.</p></div>
   <div class="card">
     <p class="note">Formato: uma linha por ponto, com uma coluna do índice e uma coluna 0/1. Separador ; , ou tabulação; vírgula decimal é aceita. Os pontos ficam só nesta tela e não são salvos no projeto; o resumo dos resultados é salvo.</p>
     <textarea id="v-in" style="min-height:120px" placeholder="indice;evento&#10;0,812;1&#10;0,233;0&#10;..." aria-label="Tabela de pontos"></textarea>
@@ -358,12 +407,14 @@ footer{font-size:.78rem;color:var(--muted);max-width:90ch}
 
 <!-- EXPORTAR -->
 <section class="view" data-view="exportar" hidden>
-  <div class="vhead"><span class="eyebrow">Etapa 8</span><h2>Exportar para o SIG e para o texto</h2><p class="lede">Equações, tabelas, metodologia redigida e figuras do projeto aberto.</p></div>
+  <div class="vhead"><span class="eyebrow">Etapa 9</span><h2>Exportar para o SIG e para o texto</h2><p class="lede">Equações, tabelas, metodologia redigida e figuras do projeto aberto.</p></div>
   <div class="card">
     <div class="tabs" role="tablist" id="exp-tabs">
       <button class="tab" role="tab" data-t="metpt" type="button">Metodologia (PT)</button>
       <button class="tab" role="tab" data-t="meten" type="button">Methods (EN)</button>
+      <button class="tab" role="tab" data-t="rverif" type="button">R · conferência completa</button>
       <button class="tab" role="tab" data-t="rsel" type="button">R · seleção de variáveis</button>
+      <button class="tab" role="tab" data-t="sobolpts" type="button">Sobol por ponto (CSV)</button>
       <button class="tab" role="tab" data-t="qgis" type="button">QGIS</button>
       <button class="tab" role="tab" data-t="arc" type="button">ArcGIS</button>
       <button class="tab" role="tab" data-t="gee" type="button">Earth Engine</button>
@@ -412,14 +463,24 @@ footer{font-size:.78rem;color:var(--muted);max-width:90ch}
 
     </main>
   </div>
-  <footer>Referências: Saaty (1980, 1994, 2003, 2008); Saaty, R. W. (1987); Crawford &amp; Williams (1985); Harker (1987); Hanley &amp; McNeil (1982); Forman &amp; Peniwati (1998); Aguarón &amp; Moreno-Jiménez (2003); Alonso &amp; Lamata (2006); Chen, Yu &amp; Khan (2010). Limiares de CR: 0,05 (n = 3), 0,08 (n = 4), 0,10 (n ≥ 5).</footer>
+  <footer><span id="foot-ver"></span> Referências: Saaty (1980, 1994, 2003, 2008); Saaty, R. W. (1987); Crawford &amp; Williams (1985); Harker (1987); Hanley &amp; McNeil (1982); Forman &amp; Peniwati (1998); Aguarón &amp; Moreno-Jiménez (2003); Alonso &amp; Lamata (2006); Chen, Yu &amp; Khan (2010); Sobol' (2001); Jansen (1999); Saltelli et al. (2010); Saltelli &amp; Annoni (2010); Gamboa et al. (2013); Ligmann-Zielinska &amp; Jankowski (2014); Feizizadeh et al. (2014). Limiares de CR: 0,05 (n = 3), 0,08 (n = 4), 0,10 (n ≥ 5).</footer>
 </div>
 
 <script>
 "use strict";
 const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => [...(r || document).querySelectorAll(s)];
-const VERSION = '2.0', TOL = 1e-12, MAXIT = 1000;
+const VERSION = '2.2.0', TOL = 1e-12, MAXIT = 1000;
+const APP_REPO = 'https://github.com/renesky26-coder/ahp-auditor', APP_DOI = '';
+const CHANGELOG = [
+  {v:'2.2.0', d:'2026-11-27', itens:['Análise de sensibilidade global de Sobol em dois modos: julgamentos → pesos e pesos → índice nos pontos (espacialmente explícita), com IC 95% e verificação de convergência', 'Estimadores conferidos com o SALib (diferença < 10⁻¹⁴) e com a função de Ishigami', 'Versão do app carimbada em todas as exportações e em cada resultado salvo; aviso quando um resultado foi calculado em versão anterior', 'JSON de auditoria completo: seleção de variáveis, Sobol e o estado inteiro do projeto, reimportável sem perdas', 'Script de conferência completa em R (AHP, CR, GCI, classes, Spearman, VIF, seleção e Sobol)', 'Texto de metodologia cita o software e a versão']},
+  {v:'2.1.0', d:'2026-11-12', itens:['Seleção de variáveis: Spearman com valores-p, VIF e seleção iterativa de Naimi et al. (2014)', 'Mapa de calor de Spearman, gráfico de VIF e script R de reprodução', 'Opção de escala “Fuzzy 0–1 / já na direção certa”', 'Publicada no GitHub em 16/11/2026 (o CITATION.cff da época dizia 1.0.0)']},
+  {v:'2.0.0', d:'2026-11-12', itens:['Projetos salvos na conta e navegação por etapas', 'Pesos das classes dentro de cada critério e tabela de reclassificação', 'Monte Carlo, validação ROC/AUC e razão de frequência', 'Questionário remoto para especialistas, metodologia PT/EN e figuras para publicação']},
+  {v:'1.1.0', d:'2026-11-11', itens:['Matriz pareada de entrada (1/9 a 9) e explicação de custo e benefício']},
+  {v:'1.0.0', d:'2026-11-11', itens:['Sete painéis de auditoria, AIJ/AIP, OAT, exportações QGIS/GEE/CSV/LaTeX/JSON e testes de referência']}
+];
+function citeABNT(){ const hoje = new Date(), mes = ['jan.','fev.','mar.','abr.','maio','jun.','jul.','ago.','set.','out.','nov.','dez.'][hoje.getMonth()]; return `JEAN MARY, Renesky. AHP Auditor: calculadora AHP auditável para análise multicritério em SIG. Versão ${VERSION}. [S. l.]: GitHub, 2026. Software.${APP_DOI ? ' DOI: ' + APP_DOI + '.' : ''} Disponível em: ${APP_REPO}. Acesso em: ${hoje.getDate()} ${mes} ${hoje.getFullYear()}.`; }
+const stampTxt = () => `AHP Auditor ${VERSION}${APP_DOI ? ' (DOI ' + APP_DOI + ')' : ''} · ${APP_REPO}`;
 const SCALE = [1/9,1/8,1/7,1/6,1/5,1/4,1/3,1/2,1,2,3,4,5,6,7,8,9];
 const OPTS = [9,8,7,6,5,4,3,2,1,1/2,1/3,1/4,1/5,1/6,1/7,1/8,1/9];
 const VERBAL = {1:'igual importância',2:'intermediária',3:'moderada',4:'intermediária',5:'forte',6:'intermediária',7:'muito forte',8:'intermediária',9:'extrema'};
@@ -640,13 +701,102 @@ function selectVars(cols, rho, thrR, thrV, forced){
   return {keep, removed, log, vifFinal:vifSet(keep)};
 }
 
+/* ---- análise de sensibilidade global de Sobol ----
+   Estimador de primeira ordem de Saltelli et al. (2010) e total de Jansen (1999), matrizes A, B e A_B^(i).
+   IC 95% por médias de lotes (t de Student); índices agregados = média ponderada pela variância de cada saída
+   (índices para saída multivariada; Gamboa et al., 2013). */
+const SOBOL_BATCHES = 16, T975_15 = 2.131;
+function sobolInit(k, q){ return {k, q, n:new Float64Array(SOBOL_BATCHES), acc:new Float64Array(SOBOL_BATCHES*q*(5 + 3*k))}; }
+function sobolAccum(st, b, fA, fB, fAB){
+  const {k, q} = st, stride = 5 + 3*k, base = b*q*stride;
+  for(let o=0;o<q;o++){
+    const a = fA[o], bb = fB[o], p = base + o*stride, acc = st.acc;
+    acc[p] += a; acc[p+1] += bb; acc[p+2] += a*a; acc[p+3] += bb*bb;
+    for(let i=0;i<k;i++){ const ab = fAB[i][o], d = ab - a; acc[p+4] += ab; acc[p+5+i] += bb*d; acc[p+5+k+i] += d*d; acc[p+5+2*k+i] += d; }
+  }
+  st.n[b]++;
+}
+function sobolIndices(st, batches, aggOut){ // devolve {S[o][i], ST[o][i], V[o], mean[o], Sagg[i], STagg[i]}; aggOut = saídas que entram no índice agregado
+  // a saída é centrada pela média de todas as avaliações (A, B e A_B), como no SALib: Σ(f_B − c)(f_ABi − f_A) = Σ f_B·d − c·Σd
+  const {k, q} = st, stride = 5 + 3*k; let n = 0; batches.forEach(b => n += st.n[b]);
+  const S = [], ST = [], V = [], mean = [], num1 = new Float64Array(k), numT = new Float64Array(k); let Vsum = 0;
+  for(let o=0;o<q;o++){
+    let sA = 0, sB = 0, sA2 = 0, sB2 = 0, sAB = 0; const n1 = new Float64Array(k), nT = new Float64Array(k), nd = new Float64Array(k);
+    batches.forEach(b => { const p = b*q*stride + o*stride, acc = st.acc; sA += acc[p]; sB += acc[p+1]; sA2 += acc[p+2]; sB2 += acc[p+3]; sAB += acc[p+4]; for(let i=0;i<k;i++){ n1[i] += acc[p+5+i]; nT[i] += acc[p+5+k+i]; nd[i] += acc[p+5+2*k+i]; } });
+    const m = (sA + sB)/(2*n), v = (sA2 + sB2)/(2*n) - m*m, c = (sA + sB + sAB)/(n*(k + 2));
+    for(let i=0;i<k;i++) n1[i] -= c*nd[i];
+    mean.push(m); V.push(v);
+    S.push(Array.from(n1, x => v > 1e-300 ? (x/n)/v : 0)); ST.push(Array.from(nT, x => v > 1e-300 ? (x/(2*n))/v : 0));
+    if(!aggOut || aggOut.includes(o)){ Vsum += v; for(let i=0;i<k;i++){ num1[i] += n1[i]/n; numT[i] += nT[i]/(2*n); } }
+  }
+  return {S, ST, V, mean, Sagg:Array.from(num1, x => Vsum > 1e-300 ? x/Vsum : 0), STagg:Array.from(numT, x => Vsum > 1e-300 ? x/Vsum : 0), Vsum};
+}
+function sobolSummary(st, perOutputCI, aggOut){
+  const all = [...Array(SOBOL_BATCHES).keys()], half = all.slice(0, SOBOL_BATCHES/2);
+  const full = sobolIndices(st, all, aggOut), h = sobolIndices(st, half, aggOut), per = all.map(b => sobolIndices(st, [b], aggOut));
+  const ci = (arrs) => arrs[0].map((_,i) => { const v = arrs.map(a => a[i]), m = sum(v)/v.length, sd = Math.sqrt(sum(v.map(x => (x - m)**2))/(v.length - 1)); return T975_15*sd/Math.sqrt(v.length); });
+  const out = {Sagg:full.Sagg, STagg:full.STagg, SaggCI:ci(per.map(p => p.Sagg)), STaggCI:ci(per.map(p => p.STagg)),
+    conv:Math.max(...full.STagg.map((v,i) => Math.abs(v - h.STagg[i])), ...full.Sagg.map((v,i) => Math.abs(v - h.Sagg[i]))),
+    S:full.S, ST:full.ST, V:full.V, mean:full.mean};
+  if(perOutputCI){ out.SCI = full.S.map((_,o) => ci(per.map(p => p.S[o]))); out.STCI = full.ST.map((_,o) => ci(per.map(p => p.ST[o]))); }
+  return out;
+}
+async function sobolRun(opt){ // opt: k, q, N, seed, evalFn(u, out), onProgress(frac)
+  const {k, q, N, seed} = opt, rnd = mulberry32(seed), st = sobolInit(k, q), per = N/SOBOL_BATCHES;
+  const a = new Float64Array(k), bb = new Float64Array(k), ab = new Float64Array(k);
+  const fA = new Float64Array(q), fB = new Float64Array(q), fAB = Array.from({length:k}, () => new Float64Array(q));
+  let last = performance.now();
+  for(let j=0;j<N;j++){
+    for(let i=0;i<k;i++){ a[i] = rnd(); } for(let i=0;i<k;i++){ bb[i] = rnd(); }
+    opt.evalFn(a, fA); opt.evalFn(bb, fB);
+    for(let i=0;i<k;i++){ ab.set(a); ab[i] = bb[i]; opt.evalFn(ab, fAB[i]); }
+    sobolAccum(st, Math.floor(j/per), fA, fB, fAB);
+    if(opt.onProgress && performance.now() - last > 120){ last = performance.now(); opt.onProgress((j + 1)/N); await new Promise(r => setTimeout(r, 0)); }
+  }
+  return st;
+}
+function sobolRunSync(opt){ // para testes
+  const {k, q, N, seed} = opt, rnd = mulberry32(seed), st = sobolInit(k, q), per = N/SOBOL_BATCHES;
+  const a = new Float64Array(k), bb = new Float64Array(k), ab = new Float64Array(k), fA = new Float64Array(q), fB = new Float64Array(q), fAB = Array.from({length:k}, () => new Float64Array(q));
+  for(let j=0;j<N;j++){ for(let i=0;i<k;i++) a[i] = rnd(); for(let i=0;i<k;i++) bb[i] = rnd(); opt.evalFn(a, fA); opt.evalFn(bb, fB); for(let i=0;i<k;i++){ ab.set(a); ab[i] = bb[i]; opt.evalFn(ab, fAB[i]); } sobolAccum(st, Math.floor(j/per), fA, fB, fAB); }
+  return st;
+}
+/* posição contínua na escala de Saaty (interpolação logarítmica entre 1/9 … 9) */
+const LS_ = SCALE.map(Math.log);
+function scalePos(v){ const l = Math.log(v); if(l <= LS_[0]) return 0; if(l >= LS_[16]) return 16; let t = 0; while(t < 15 && l > LS_[t+1]) t++; return t + (l - LS_[t])/(LS_[t+1] - LS_[t]); }
+function scaleVal(p){ p = Math.max(0, Math.min(16, p)); const t = Math.min(15, Math.floor(p)), fr = p - t; return Math.exp(LS_[t] + fr*(LS_[t+1] - LS_[t])); }
+/* modelo A: fatores = julgamentos do triângulo superior; saídas = pesos (n) + CR */
+function sobolModelA(Ms, lam, agg, method, ri, steps){
+  const n = Ms[0].length, pairs = []; for(let i=0;i<n;i++) for(let j=i+1;j<n;j++) pairs.push([i,j]);
+  const pos = Ms.map(M => pairs.map(([i,j]) => scalePos(M[i][j])));
+  const work = Ms.map(M => M.map(r => r.slice()));
+  const evalFn = (u, out) => {
+    for(let e=0;e<Ms.length;e++){ const W = work[e]; for(let f=0;f<pairs.length;f++){ const [i,j] = pairs[f], v = scaleVal(pos[e][f] + (2*u[f] - 1)*steps); W[i][j] = v; W[j][i] = 1/v; } }
+    const w = modelWeights(work, lam, agg, method); for(let i=0;i<n;i++) out[i] = w[i];
+    let cr = 0;
+    if(n >= 3){ if(work.length === 1) cr = crOf(work[0], w, ri); else if(agg === 'aij'){ const G = wgm(work, lam); cr = crOf(G, weightsBy(G, method), ri); } else cr = Math.max(...work.map(M => crOf(M, weightsBy(M, method), ri))); }
+    out[n] = cr;
+  };
+  return {pairs, evalFn, k:pairs.length, q:n + 1};
+}
+/* modelo B: fatores = pesos dos critérios; saídas = índice em cada ponto (Σ w'·z, w' renormalizado) */
+function sobolModelB(w, lo, hi, Z){
+  const n = w.length, P = Z.length, wp = new Float64Array(n);
+  const evalFn = (u, out) => {
+    let s = 0; for(let i=0;i<n;i++){ wp[i] = lo[i] + u[i]*(hi[i] - lo[i]); s += wp[i]; }
+    for(let i=0;i<n;i++) wp[i] /= s;
+    for(let x=0;x<P;x++){ const z = Z[x]; let y = 0; for(let i=0;i<n;i++) y += wp[i]*z[i]; out[x] = y; }
+  };
+  return {evalFn, k:n, q:P};
+}
+
 /* ================= formatação ================= */
 const f = (v, d) => v == null || !isFinite(v) ? '—' : v.toFixed(d).replace('.', ',');
 const fe = (v, d) => v == null || !isFinite(v) ? '--' : v.toFixed(d);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fr = v => frac(v) || f(v,3);
 const domClass = v => v > 1 + 1e-9 ? 'dom-i' : v < 1 - 1e-9 ? 'dom-j' : '';
-const today = () => new Date().toISOString().slice(0,10);
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const uidGen = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
 
 /* ================= projetos ================= */
@@ -656,7 +806,7 @@ const LS2 = 'ahp-auditor-v2', LS1 = 'ahp-auditor-v1';
 function baseProject(){
   return {id:uidGen(), nome:'Projeto sem título', criadoEm:new Date().toISOString(), atualizadoEm:new Date().toISOString(),
     criteria:[], experts:[], editing:0, view:'0', method:'ev', ri:'saaty', agg:'aij', ext:false, author:'', history:[], example:false,
-    exp:'metpt', csvFmt:'br', clsSel:0, mc:{iter:5000, steps:1, seed:2026, res:null}, val:null, oatM:0, sel:null};
+    exp:'metpt', csvFmt:'br', clsSel:0, mc:{iter:5000, steps:1, seed:2026, res:null}, val:null, oatM:0, sel:null, sobol:null, sbTab:'A'};
 }
 function exampleProject(){
   const p = baseProject(); p.nome = 'Exemplo · suscetibilidade a inundações'; p.example = true;
@@ -793,7 +943,7 @@ function record(tipo, quem, labels, M, i, j, oldV, newV){
   const n = M.length, crB = n > 2 ? A_(B).CR : null, crA = n > 2 ? A_(M).CR : null;
   P.history.push({data:new Date().toISOString(), tipo, especialista:quem, par:`${labels[i]} × ${labels[j]}`, de:fr(oldV), para:fr(newV), cr_antes:crB, cr_depois:crA});
 }
-function invalidateMC(){ if(P.mc.res){ P.mc.res = null; } }
+function invalidateMC(){ if(P.mc.res){ P.mc.res = null; } if(P.sobol){ P.sobol = null; } }
 
 /* ================= componentes ================= */
 function matrixInput(prefix, labels, M){
@@ -858,7 +1008,7 @@ function heatTable(D, n, labels, worst){
 
 /* ================= views ================= */
 let route = 'julgamentos';
-const VIEWS = ['projeto','variaveis','criterios','julgamentos','classes','resultados','incerteza','validacao','exportar','especialistas','testes','questionario'];
+const VIEWS = ['projeto','variaveis','criterios','julgamentos','classes','resultados','incerteza','sobol','versoes','validacao','exportar','especialistas','testes','questionario'];
 function go(){
   const h = (location.hash || '').slice(1); route = VIEWS.includes(h) ? h : 'julgamentos';
   $$('.view').forEach(v => v.hidden = v.dataset.view !== route);
@@ -869,12 +1019,12 @@ function renderTop(){
   $('#top-proj').textContent = P.nome + (P.example ? ' · dados ilustrativos' : '');
   const F = finalResult(), ok = crStatus(F);
   $('#top-cr').innerHTML = F.kind === 'aip' ? `<span class="pill ${ok ? 'ok' : 'crit'}">${ok ? 'Painel consistente' : 'Há matrizes inconsistentes'}</span>` : (F.a.CR == null ? '' : `<span class="pill ${ok ? 'ok' : 'crit'}">CR ${f(F.a.CR,3)}</span>`);
-  const dots = {sel: P.sel ? 'ok' : '', cr: ok ? 'ok' : 'crit', crit: nC() > 9 ? 'warn' : 'ok', cls: P.criteria.some(c => c.classes && c.classes.M.length > 2 && A_(c.classes.M).CR > crLimit(c.classes.M.length)) ? 'crit' : P.criteria.some(c => c.classes) ? 'ok' : '', mc: P.mc.res ? 'ok' : '', val: P.val ? (P.val.auc >= .7 ? 'ok' : 'warn') : '', exp: P.experts.length > 1 ? 'ok' : '', tests: TESTS_OK === true ? 'ok' : TESTS_OK === false ? 'crit' : ''};
+  const dots = {sobol: P.sobol && (P.sobol.A || P.sobol.B) ? 'ok' : '', sel: P.sel ? 'ok' : '', cr: ok ? 'ok' : 'crit', crit: nC() > 9 ? 'warn' : 'ok', cls: P.criteria.some(c => c.classes && c.classes.M.length > 2 && A_(c.classes.M).CR > crLimit(c.classes.M.length)) ? 'crit' : P.criteria.some(c => c.classes) ? 'ok' : '', mc: P.mc.res ? 'ok' : '', val: P.val ? (P.val.auc >= .7 ? 'ok' : 'warn') : '', exp: P.experts.length > 1 ? 'ok' : '', tests: TESTS_OK === true ? 'ok' : TESTS_OK === false ? 'crit' : ''};
   $$('#nav .dot[data-d]').forEach(d => d.className = 'dot ' + (dots[d.dataset.d] || ''));
 }
 function renderView(){
   renderTop();
-  ({projeto:vProjeto, variaveis:vVariaveis, criterios:vCriterios, julgamentos:vJulg, classes:vClasses, resultados:vResultados, incerteza:vIncerteza, validacao:vValidacao, exportar:vExportar, especialistas:vEspec, testes:() => {}, questionario:vQuestionario})[route]();
+  ({projeto:vProjeto, variaveis:vVariaveis, criterios:vCriterios, julgamentos:vJulg, classes:vClasses, resultados:vResultados, incerteza:vIncerteza, sobol:vSobol, versoes:vVersoes, validacao:vValidacao, exportar:vExportar, especialistas:vEspec, testes:() => {}, questionario:vQuestionario})[route]();
 }
 function renderAll(){ renderView(); }
 function changed(opts){ opts = opts || {}; if(!opts.keepMC) invalidateMC(); markDirty(); renderTop(); }
@@ -967,7 +1117,7 @@ $('#s-run').addEventListener('click', () => {
   const thrR = +$('#s-thr').value, thrV = +$('#s-vif').value, forced = idx.map(k => SEL.forced[k]);
   const vif0 = vifOf(cols), res = selectVars(cols, rho, thrR, thrV, forced);
   const vifF = idx.map((_,i) => res.vifFinal[i] ?? null);
-  P.sel = {data:today(), n, nNA:T.body.length - n, thrR, thrV, labels:idx.map(k => T.header[k]), rho, p:pv, vif0, vifF, keep:res.keep, removed:res.removed, log:res.log, forced};
+  P.sel = {versao:VERSION, data:today(), n, nNA:T.body.length - n, thrR, thrV, labels:idx.map(k => T.header[k]), rho, p:pv, vif0, vifF, keep:res.keep, removed:res.removed, log:res.log, forced};
   markDirty(); renderTop(); vVariaveis(); toast('Análise concluída');
 });
 function selLogText(e, L){
@@ -1211,12 +1361,159 @@ $('#mc-run').addEventListener('click', async () => {
     const Ps = Ms.map(M => perturb(M, steps, rnd)); samples.push(modelWeights(Ps, lam, P.agg, P.method)); if(modelCROk(Ps, lam, P.agg, P.method, P.ri)) ok++;
     if(t % 250 === 249){ $('i', prog).style.width = ((t+1)/iter*100).toFixed(0) + '%'; await new Promise(r => setTimeout(r, 0)); }
   }
-  P.mc.res = Object.assign(mcSummarize(modelWeights(Ms, lam, P.agg, P.method), samples, ok, iter), {steps, seed, method:P.method});
+  P.mc.res = Object.assign(mcSummarize(modelWeights(Ms, lam, P.agg, P.method), samples, ok, iter), {steps, seed, method:P.method, versao:VERSION, data:today()});
   btn.disabled = false; prog.hidden = true; $('i', prog).style.width = '0';
   markDirty(); renderTop(); renderMC(); toast('Simulação concluída');
 });
 $('#chk-ext').addEventListener('change', e => { P.ext = e.target.checked; markDirty(); vIncerteza(); });
 $('#oat-m').addEventListener('change', e => { P.oatM = +e.target.value; markDirty(); $('#oat-fig').innerHTML = figOAT(finalResult().w, P.oatM, names()); });
+
+/* ---- sensibilidade global (Sobol) ---- */
+let SB = {T:null, points:null};
+const ci2 = (v, c) => `${f(v,3)} <span class="dec" style="display:inline">± ${f(c,3)}</span>`;
+function vSobol(){
+  if(!P.sbTab) P.sbTab = 'A';
+  $$('#sb-tabs .tab').forEach(b => b.setAttribute('aria-selected', b.dataset.m === P.sbTab));
+  $('#sb-A').hidden = P.sbTab !== 'A'; $('#sb-B').hidden = P.sbTab !== 'B';
+  const n = nC(), k = n*(n - 1)/2, N = +$('#sa-n').value;
+  $('#sa-cost').textContent = `${k} julgamentos (fatores) · ${(N*(k + 2)).toLocaleString('pt-BR')} avaliações do modelo${P.experts.length > 1 ? ` · ${P.experts.length} especialistas, agregação ${P.agg.toUpperCase()}` : ''}.${k > 45 && N > 1024 ? ' Com tantos fatores, N = 1024 costuma bastar; valores maiores podem levar alguns minutos.' : ''}`;
+  $('#sa-out').innerHTML = P.sobol && P.sobol.A ? sobolAHTML(P.sobol.A) : '<p class="note">Ainda não calculado para os julgamentos atuais.</p>';
+  const opt = $('#sb-unc option[value="mc"]'); opt.disabled = !P.mc.res; if(!P.mc.res && $('#sb-unc').value === 'mc') $('#sb-unc').value = '20';
+  sbMap();
+  $('#sb-out').innerHTML = P.sobol && P.sobol.B ? sobolBHTML(P.sobol.B) : '<p class="note">Ainda não calculado para os pesos atuais.</p>';
+}
+$('#sb-tabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if(!b) return; P.sbTab = b.dataset.m; markDirty(); vSobol(); });
+$('#sa-n').addEventListener('change', vSobol);
+function sbBar(id, fr){ const el = $(id); el.hidden = fr == null; $('i', el).style.width = fr == null ? '0' : (fr*100).toFixed(0) + '%'; }
+$('#sa-run').addEventListener('click', async () => {
+  const N = +$('#sa-n').value, steps = +$('#sa-k').value, seed = Math.floor(+$('#sa-seed').value) || 1, n = nC();
+  const Ms = P.experts.map(e => e.M), lam = lamK(), mdl = sobolModelA(Ms, lam, P.agg, P.method, P.ri, steps), btn = $('#sa-run');
+  btn.disabled = true; sbBar('#sa-prog', 0); const t0 = performance.now();
+  try{
+    const st = await sobolRun({k:mdl.k, q:mdl.q, N, seed, evalFn:mdl.evalFn, onProgress:fr => sbBar('#sa-prog', fr)});
+    const sm = sobolSummary(st, true, [...Array(n).keys()]), F = finalResult(), lab = names();
+    P.sobol = P.sobol || {};
+    P.sobol.A = {versao:VERSION, data:today(), N, steps, seed, metodo:P.method, agregacao:P.experts.length > 1 ? P.agg : 'individual', avaliacoes:N*(mdl.k + 2), segundos:+((performance.now() - t0)/1000).toFixed(1),
+      rotulos:lab, pares:mdl.pairs, valores:mdl.pairs.map(([i,j]) => F.M ? (frac(F.M[i][j]) || +F.M[i][j].toFixed(4)) : null),
+      Sagg:sm.Sagg, STagg:sm.STagg, SaggCI:sm.SaggCI, STaggCI:sm.STaggCI, conv:sm.conv, S:sm.S, ST:sm.ST, SCI:sm.SCI, STCI:sm.STCI, V:sm.V, media:sm.mean};
+    markDirty(); renderTop(); vSobol(); toast('Índices de Sobol calculados');
+  }catch(err){ toast('Não foi possível concluir o cálculo'); }
+  btn.disabled = false; sbBar('#sa-prog', null);
+});
+function sobolAHTML(R){
+  const lab = R.rotulos, n = lab.length, k = R.pares.length, ord = R.pares.map((_,f) => f).sort((a,b) => R.STagg[b] - R.STagg[a]);
+  const sumS = sum(R.Sagg), low = R.STagg.filter(v => v < .01).length, top = ord[0], crIdx = n;
+  const crOrd = R.pares.map((_,f) => f).sort((a,b) => R.ST[crIdx][b] - R.ST[crIdx][a]).slice(0, 3);
+  const pairLab = f => `${lab[R.pares[f][0]]} × ${lab[R.pares[f][1]]}`;
+  const heat = v => `background:color-mix(in srgb,var(--accent) ${Math.round(Math.min(1, Math.max(0, v))*70)}%,transparent)`;
+  return `${staleNote(R.versao)}<div class="readouts">
+    <div class="readout"><span class="k">Julgamento mais influente</span><span class="v" style="font-size:1rem">${esc(pairLab(top))}</span><span class="s">S<sub>T</sub> = ${f(R.STagg[top],3)}</span></div>
+    <div class="readout"><span class="k">Σ S (efeitos isolados)</span><span class="v">${f(sumS,3)}</span><span class="s">interações ≈ ${f(Math.max(0, 1 - sumS)*100,1)}% da variância</span></div>
+    <div class="readout"><span class="k">Não influentes</span><span class="v">${low} de ${k}</span><span class="s">S<sub>T</sub> &lt; 0,01</span></div>
+    <div class="readout"><span class="k">Convergência</span><span class="v ${R.conv > .05 ? 'warn-t' : 'ok-t'}">${f(R.conv,3)}</span><span class="s">maior variação N/2 → N</span></div></div>
+  ${R.conv > .05 ? '<div class="alert">Os índices ainda variam mais de 0,05 entre N/2 e N. Aumente N para estabilizar.</div>' : ''}
+  <div class="figure">${figSobol(R.pares.map((_,f) => pairLab(f)), R.Sagg, R.STagg, R.SaggCI, R.STaggCI, 15, 'Índice de Sobol (média ponderada sobre os pesos)')}</div>
+  <p class="note">O CR depende sobretudo de ${crOrd.map(f => `${esc(pairLab(f))} (S<sub>T</sub> ${f2(R.ST[crIdx][f])})`).join(', ')}.</p>
+  <div class="scroll"><table class="m"><thead><tr><th class="rl">Julgamento</th><th>Valor</th><th>S</th><th>S<sub>T</sub></th>${lab.map((x,i) => `<th title="${esc(x)}">S<sub>T</sub> w<sub>${i+1}</sub></th>`).join('')}<th>S<sub>T</sub> CR</th></tr></thead><tbody>
+  ${ord.map(fi => `<tr><td class="rl">${esc(pairLab(fi))}</td><td>${R.valores[fi] == null ? '—' : esc(String(R.valores[fi]))}</td><td>${ci2(R.Sagg[fi], R.SaggCI[fi])}</td><td>${ci2(R.STagg[fi], R.STaggCI[fi])}</td>${lab.map((_,o) => `<td style="${heat(R.ST[o][fi])}">${f(R.ST[o][fi],2)}</td>`).join('')}<td style="${heat(R.ST[crIdx][fi])}">${f(R.ST[crIdx][fi],2)}</td></tr>`).join('')}
+  </tbody></table></div>
+  <p class="note">N = ${R.N}, incerteza de ±${R.steps} posição(ões) da escala, semente ${R.seed}, ${R.avaliacoes.toLocaleString('pt-BR')} avaliações (${f(R.segundos,1)} s) · versão ${esc(R.versao)} · ${esc(R.data)}. Colunas w<sub>i</sub>: índice total de cada julgamento sobre o peso de cada critério (C1 = ${esc(lab[0])}…).</p>`;
+}
+const f2 = v => f(v,2);
+/* modo B */
+function sbRead(txt){
+  try{ SB.T = parseTable(txt); SB.points = null; $('#sb-read').textContent = `${SB.T.body.length} pontos e ${SB.T.header.length} colunas lidos.`; }
+  catch(e){ SB.T = null; $('#sb-read').innerHTML = `<span class="crit-t">${esc(e.message)}</span>`; }
+  sbMap();
+}
+function sbAutoCol(name){ const T = SB.T, s = sanitize([name])[0].toLowerCase(); let k = T.header.findIndex(h => sanitize([h])[0].toLowerCase() === s); if(k < 0) k = T.header.findIndex(h => sanitize([h])[0].toLowerCase().startsWith(s.slice(0, 6))); return k; }
+function sbMap(){
+  const box = $('#sb-map'); if(!SB.T){ box.innerHTML = ''; return; }
+  const T = SB.T, lab = names(); SB.cols = SB.cols && SB.cols.length === lab.length ? SB.cols : lab.map(sbAutoCol);
+  const opt = sel => '<option value="-1">— escolher —</option>' + T.header.map((h,k) => `<option value="${k}"${k === sel ? ' selected' : ''}>${esc(h)}</option>`).join('');
+  box.innerHTML = `<table class="m"><thead><tr><th class="rl">Critério</th><th class="rl">Coluna fuzzificada</th><th>Mín.</th><th>Máx.</th></tr></thead><tbody>${lab.map((x,i) => { const k = SB.cols[i], v = k >= 0 ? T.body.map(r => r[k]).filter(isFinite) : []; const mn = v.length ? Math.min(...v) : NaN, mx = v.length ? Math.max(...v) : NaN, bad = v.length && (mn < -1e-9 || mx > 1 + 1e-9); return `<tr><td class="rl">${esc(x)}</td><td class="rl"><select data-sbc="${i}" id="sbc-${i}" aria-label="Coluna de ${esc(x)}">${opt(k)}</select></td><td class="${bad ? 'warn-t' : ''}">${f(mn,3)}</td><td class="${bad ? 'warn-t' : ''}">${f(mx,3)}</td></tr>`; }).join('')}</tbody></table>`;
+}
+$('#sb-map').addEventListener('change', e => { const t = e.target; if(t.dataset.sbc == null) return; SB.cols[+t.dataset.sbc] = +t.value; sbMap(); });
+$('#sb-in').addEventListener('change', e => sbRead(e.target.value));
+$('#sb-file').addEventListener('change', e => { const file = e.target.files[0]; if(!file) return; const r = new FileReader(); r.onload = () => { $('#sb-in').value = r.result; sbRead(r.result); }; r.readAsText(file); });
+$('#sb-demo').addEventListener('click', () => {
+  const lab = sanitize(names()), rnd = mulberry32(21), L = ['id;x;y;' + lab.join(';')];
+  for(let p=1;p<=600;p++){ const g = () => (rnd() + rnd() + rnd())/3; L.push([p, (750000 + rnd()*12000).toFixed(1), (7180000 + rnd()*15000).toFixed(1), ...lab.map((_,i) => Math.min(1, Math.max(0, i % 2 ? g() : rnd()**(1 + i*.3)))).map(v => v.toFixed(4))].join(';').replace(/\./g, ',')); }
+  $('#sb-in').value = L.join('\n'); SB.cols = null; sbRead($('#sb-in').value); toast('Dados de demonstração carregados (fictícios)');
+});
+$('#sb-run').addEventListener('click', async () => {
+  if(!SB.T) sbRead($('#sb-in').value); if(!SB.T){ return; }
+  const T = SB.T, lab = names(), n = lab.length, cols = SB.cols;
+  if(cols.some(k => k < 0)){ $('#sb-msg').innerHTML = '<div class="alert crit">Escolha a coluna de cada critério.</div>'; return; }
+  const idCols = T.header.map((h,k) => isIdLike(h) ? k : -1).filter(k => k >= 0);
+  let rows = T.body.map((r,ix) => ({r, ix})).filter(o => cols.every(k => isFinite(o.r[k])));
+  if(rows.length < 30){ $('#sb-msg').innerHTML = '<div class="alert crit">São necessários pelo menos 30 pontos completos.</div>'; return; }
+  const N = +$('#sb-n').value, seed = Math.floor(+$('#sb-seed').value) || 1, unc = $('#sb-unc').value, MAXP = 2000;
+  if(rows.length > MAXP){ const rr = mulberry32(seed + 1), a = rows.slice(); for(let i=a.length - 1;i>0;i--){ const j = Math.floor(rr()*(i + 1)); [a[i], a[j]] = [a[j], a[i]]; } rows = a.slice(0, MAXP).sort((x,y) => x.ix - y.ix); }
+  const F = finalResult(), w = F.w.slice();
+  let lo, hi, faixa;
+  if(unc === 'mc' && P.mc.res){ lo = P.mc.res.lo.map(v => Math.max(1e-9, v)); hi = P.mc.res.hi.map((v,i) => Math.max(lo[i] + 1e-9, v)); faixa = 'IC 95% do Monte Carlo'; }
+  else { const r = +unc/100; lo = w.map(v => v*(1 - r)); hi = w.map(v => v*(1 + r)); faixa = `±${unc}% de cada peso`; }
+  const Z = rows.map(o => cols.map(k => o.r[k])), mdl = sobolModelB(w, lo, hi, Z), btn = $('#sb-run');
+  $('#sb-msg').innerHTML = ''; btn.disabled = true; sbBar('#sb-prog', 0); const t0 = performance.now();
+  try{
+    const st = await sobolRun({k:n, q:Z.length, N, seed, evalFn:mdl.evalFn, onProgress:fr => sbBar('#sb-prog', fr)});
+    const sm = sobolSummary(st, false), dom = Array(n).fill(0);
+    SB.points = rows.map((o,x) => { let b = 0; for(let i=1;i<n;i++) if(sm.ST[x][i] > sm.ST[x][b]) b = i; dom[b]++; return {id:idCols.map(k => T.body[o.ix][k]), linha:o.ix + 1, media:sm.mean[x], dp:Math.sqrt(Math.max(0, sm.V[x])), dom:b, ST:sm.ST[x], S:sm.S[x]}; });
+    SB.idNames = idCols.map(k => T.header[k]);
+    P.sobol = P.sobol || {};
+    P.sobol.B = {versao:VERSION, data:today(), N, seed, faixa, incerteza:unc, w, lo, hi, rotulos:lab, colunas:cols.map(k => T.header[k]), linhas:rows.map(o => o.ix + 1), nPontos:rows.length, nTotal:T.body.length, avaliacoes:N*(n + 2), segundos:+((performance.now() - t0)/1000).toFixed(1),
+      Sagg:sm.Sagg, STagg:sm.STagg, SaggCI:sm.SaggCI, STaggCI:sm.STaggCI, conv:sm.conv, dpMedio:sum(SB.points.map(p => p.dp))/rows.length, dominancia:dom};
+    markDirty(); renderTop(); vSobol(); toast('Índices de Sobol calculados');
+  }catch(err){ toast('Não foi possível concluir o cálculo'); }
+  btn.disabled = false; sbBar('#sb-prog', null);
+});
+function sobolPointsCSV(){
+  const B = P.sobol && P.sobol.B; if(!SB.points || !B) return '# Calcule a sensibilidade espacial (Sobol, modo pesos → índice) nesta sessão para gerar a tabela por ponto.';
+  const lab = sanitize(B.rotulos), d = v => v.toFixed(6).replace('.', ',');
+  const head = [...SB.idNames, 'linha_csv', 'indice_medio', 'indice_dp', 'indice_cv', 'fator_dominante', ...lab.map(x => 'ST_' + x), ...lab.map(x => 'S_' + x)];
+  return [head.join(';'), ...SB.points.map(p => [...p.id.map(v => String(v).replace('.', ',')), p.linha, d(p.media), d(p.dp), d(p.media > 0 ? p.dp/p.media : 0), B.rotulos[p.dom], ...p.ST.map(d), ...p.S.map(d)].join(';'))].join('\n') + `\n# ${stampTxt()} · ${B.data} · N = ${B.N}, semente ${B.seed}, ${B.faixa}`;
+}
+function sobolBHTML(R){
+  const lab = R.rotulos, n = lab.length, ord = lab.map((_,i) => i).sort((a,b) => R.STagg[b] - R.STagg[a]), sumS = sum(R.Sagg);
+  return `${staleNote(R.versao)}<div class="readouts">
+    <div class="readout"><span class="k">Peso mais influente</span><span class="v" style="font-size:1rem">${esc(lab[ord[0]])}</span><span class="s">S<sub>T</sub> = ${f(R.STagg[ord[0]],3)}</span></div>
+    <div class="readout"><span class="k">Σ S</span><span class="v">${f(sumS,3)}</span><span class="s">interações ≈ ${f(Math.max(0, 1 - sumS)*100,1)}%</span></div>
+    <div class="readout"><span class="k">DP médio do índice</span><span class="v">${f(R.dpMedio,4)}</span><span class="s">por ponto, efeito da incerteza dos pesos</span></div>
+    <div class="readout"><span class="k">Convergência</span><span class="v ${R.conv > .05 ? 'warn-t' : 'ok-t'}">${f(R.conv,3)}</span><span class="s">maior variação N/2 → N</span></div></div>
+  ${R.conv > .05 ? '<div class="alert">Os índices ainda variam mais de 0,05 entre N/2 e N. Aumente N.</div>' : ''}
+  <div class="figure">${figSobol(lab, R.Sagg, R.STagg, R.SaggCI, R.STaggCI, 15, 'Índice de Sobol (média ponderada sobre os pontos)')}</div>
+  <div class="scroll"><table class="m"><thead><tr><th class="rl">Critério</th><th>Peso</th><th>Faixa amostrada</th><th>S</th><th>S<sub>T</sub></th><th>Pontos em que domina</th></tr></thead><tbody>${ord.map(i => `<tr><td class="rl">${esc(lab[i])}</td><td>${f(R.w[i],3)}</td><td>${f(R.lo[i],3)} – ${f(R.hi[i],3)}</td><td>${ci2(R.Sagg[i], R.SaggCI[i])}</td><td>${ci2(R.STagg[i], R.STaggCI[i])}</td><td>${f(R.dominancia[i]/R.nPontos*100,1)}%</td></tr>`).join('')}</tbody></table></div>
+  <div class="row"><button class="btn" type="button" id="sb-csv"${SB.points ? '' : ' disabled'}>Abrir tabela por ponto em Exportar</button><span class="note">${SB.points ? 'Junte ao shapefile de pontos no QGIS pelo ID e mapeie o desvio-padrão e o fator dominante.' : 'A tabela por ponto fica disponível na sessão em que o cálculo foi feito.'}</span></div>
+  <p class="note">${R.nPontos} pontos${R.nPontos < R.nTotal ? ` (amostra de ${R.nTotal}, semente ${R.seed + 1})` : ''}, ${esc(R.faixa)}, N = ${R.N}, semente ${R.seed}, ${R.avaliacoes.toLocaleString('pt-BR')} avaliações (${f(R.segundos,1)} s) · versão ${esc(R.versao)} · ${esc(R.data)}.</p>`;
+}
+$('#sb-out').addEventListener('click', e => { if(e.target.id === 'sb-csv'){ P.exp = 'sobolpts'; location.hash = '#exportar'; } });
+function staleNote(v){ return v && v === VERSION ? '' : `<div class="alert">Resultado calculado na versão ${esc(v || 'anterior a 2.2.0')}. Recalcule para citar a versão atual (${VERSION}).</div>`; }
+function figSobol(labels, S, ST, SCI, STCI, topN, xTitle){
+  const ord = labels.map((_,i) => i).sort((a,b) => ST[b] - ST[a]).slice(0, topN), k = ord.length;
+  const lw = Math.min(230, 14 + 6.4*Math.max(...ord.map(i => labels[i].length))), W = 660, rowH = 30, top = 14, H = top + rowH*k + 48, x0 = lw, x1 = W - 40;
+  const max = Math.max(.05, ...ord.map(i => ST[i] + (STCI[i] || 0)), ...ord.map(i => S[i] + (SCI[i] || 0)))*1.05, T = ticks(Math.min(1.05, max), 5), sx = v => x0 + (x1 - x0)*Math.max(0, Math.min(v, T[T.length-1]))/T[T.length-1];
+  let g = T.map(t => `<line x1="${sx(t)}" y1="${top - 4}" x2="${sx(t)}" y2="${top + rowH*k}" stroke="#E3E3E3"/><text x="${sx(t)}" y="${top + rowH*k + 15}" font-size="11" text-anchor="middle" fill="#333">${t.toFixed(2).replace('.', ',')}</text>`).join('');
+  ord.forEach((i,r) => { const y = top + r*rowH, h = (rowH - 10)/2;
+    g += `<text x="${x0 - 8}" y="${y + rowH/2 + 4}" font-size="11.5" text-anchor="end" fill="#111">${xmlEsc(labels[i])}</text>`;
+    g += `<rect x="${x0}" y="${y + 5}" width="${Math.max(0, sx(S[i]) - x0)}" height="${h}" fill="#2F6E9E"/><rect x="${x0}" y="${y + 5 + h}" width="${Math.max(0, sx(ST[i]) - x0)}" height="${h}" fill="#9EC1DD"/>`;
+    [[S[i], SCI[i], y + 5 + h/2], [ST[i], STCI[i], y + 5 + 1.5*h]].forEach(([v, c, yy]) => { if(c > 0) g += `<line x1="${sx(v - c)}" y1="${yy}" x2="${sx(v + c)}" y2="${yy}" stroke="#111" stroke-width="1.1"/><line x1="${sx(v - c)}" y1="${yy - 3}" x2="${sx(v - c)}" y2="${yy + 3}" stroke="#111"/><line x1="${sx(v + c)}" y1="${yy - 3}" x2="${sx(v + c)}" y2="${yy + 3}" stroke="#111"/>`; }); });
+  g += `<line x1="${x0}" y1="${top - 4}" x2="${x0}" y2="${top + rowH*k}" stroke="#111"/><text x="${(x0 + x1)/2}" y="${top + rowH*k + 31}" font-size="12" text-anchor="middle" fill="#111">${xmlEsc(xTitle)}</text>`;
+  g += `<rect x="${x0}" y="${H - 13}" width="10" height="10" fill="#2F6E9E"/><text x="${x0 + 14}" y="${H - 4}" font-size="11" fill="#111">Primeira ordem (S)</text><rect x="${x0 + 140}" y="${H - 13}" width="10" height="10" fill="#9EC1DD"/><text x="${x0 + 154}" y="${H - 4}" font-size="11" fill="#111">Total (S<tspan baseline-shift="sub" font-size="8">T</tspan>)</text><text x="${x0 + 240}" y="${H - 4}" font-size="11" fill="#333">barras pretas: IC 95%</text>`;
+  return svgWrap(W, H, g);
+}
+
+/* ---- versões ---- */
+function vVersoes(){
+  const stale = [['Seleção de variáveis', P.sel], ['Monte Carlo', P.mc.res], ['Sobol: julgamentos → pesos', P.sobol && P.sobol.A], ['Sobol: pesos → índice', P.sobol && P.sobol.B], ['Validação', P.val]].filter(([,r]) => r && r.versao !== VERSION);
+  $('#ver-cite').innerHTML = `<div class="row between"><h3>AHP Auditor ${VERSION}</h3><span class="pill plain neutral">${esc(CHANGELOG[0].d)}</span></div>
+    <p class="note">Código: <a href="${APP_REPO}" target="_blank" rel="noopener">${APP_REPO}</a>${APP_DOI ? ` · DOI ${esc(APP_DOI)}` : ' · DOI do Zenodo ainda não registrado nesta versão'}</p>
+    <div class="field"><label for="ver-ref">Referência (ABNT)</label><textarea id="ver-ref" readonly style="min-height:70px;font-family:var(--f-body);font-size:.86rem">${esc(citeABNT())}</textarea></div>
+    <div><button class="btn sm" type="button" id="ver-copy">Copiar referência</button></div>
+    ${stale.length ? `<div class="alert">Resultados deste projeto calculados em versão anterior: ${stale.map(([n,r]) => `${esc(n)} (${esc(r.versao || 'anterior a 2.2.0')})`).join(', ')}. Recalcule-os antes de citar ${VERSION}.</div>` : '<div class="alert ok">Todos os resultados salvos deste projeto foram calculados na versão atual.</div>'}`;
+  $('#ver-log').innerHTML = CHANGELOG.map(c => `<div><div class="row"><strong style="font-family:var(--f-mono)">${esc(c.v)}</strong><span class="note">${esc(c.d)}</span></div><ul style="margin:4px 0 0;padding-left:1.2em;font-size:.88rem">${c.itens.map(i => `<li>${esc(i)}</li>`).join('')}</ul></div>`).join('');
+}
+$('#ver-cite').addEventListener('click', e => { if(e.target.id !== 'ver-copy') return; const ta = $('#ver-ref'); try{ navigator.clipboard.writeText(ta.value).then(() => toast('Copiado'), () => { ta.select(); toast('Selecionado: copie com Ctrl+C'); }); }catch(err){ ta.select(); } });
 
 /* ---- validação ---- */
 let VAL = {T:null};
@@ -1243,7 +1540,7 @@ $('#v-run').addEventListener('click', () => {
   const rows = VAL.T.body.map(r => ({s:r[sk], y:r[yk]})).filter(r => isFinite(r.s) && (r.y === 0 || r.y === 1));
   const R = roc(rows); if(!R){ $('#v-msg').innerHTML = '<div class="alert crit">É preciso ter pontos com 1 e com 0 na coluna de ocorrência.</div>'; return; }
   const k = +$('#v-k').value, mode = $('#v-mode').value, FRt = frTable(rows, k, mode);
-  P.val = {auc:R.auc, se:R.se, lo:R.lo, hi:R.hi, P:R.P, N:R.N, best:R.best, k, mode, fr:FRt.map(o => ({lo:o.lo, hi:o.hi, e:o.e, b:o.b, fr:o.fr})), data:today()};
+  P.val = {versao:VERSION, auc:R.auc, se:R.se, lo:R.lo, hi:R.hi, P:R.P, N:R.N, best:R.best, k, mode, fr:FRt.map(o => ({lo:o.lo, hi:o.hi, e:o.e, b:o.b, fr:o.fr})), data:today()};
   VAL.lastR = R; markDirty(); renderTop();
   $('#v-out').innerHTML = valSummaryHTML(P.val, R);
 });
@@ -1367,7 +1664,7 @@ function header(F, cm){
   const ren = P.criteria.map((c,i) => c.name !== s[i] ? `${c.name} → ${s[i]}` : null).filter(Boolean);
   const inv = P.criteria.map((c,i) => !c.classes && c.dir === 'c' ? `${s[i]} (${c.scale === '01' ? '1 − x' : c.scale === '15' ? '6 − x' : 'já invertido'})` : null).filter(Boolean);
   const rc = P.criteria.map((c,i) => c.classes ? s[i] + '_rc' : null).filter(Boolean);
-  const L = [`${cm} AHP Auditor ${VERSION} · ${P.nome} · ${METHOD[P.method]} · ${finalCRText(F)} · RI ${RI_SRC[P.ri]} · ${today()}`, `${cm} ${F.label}. Pesos com 3 casas, arredondados pelo maior resto (soma = 1.000).`];
+  const L = [`${cm} ${stampTxt()} · ${P.nome} · ${METHOD[P.method]} · ${finalCRText(F)} · RI ${RI_SRC[P.ri]} · ${today()}`, `${cm} ${F.label}. Pesos com 3 casas, arredondados pelo maior resto (soma = 1.000).`];
   if(ren.length) L.push(`${cm} Nomes das camadas: ${ren.join('; ')}`);
   if(inv.length) L.push(`${cm} Critérios de custo invertidos: ${inv.join('; ')}`);
   if(rc.length) L.push(`${cm} Rasters reclassificados pelas notas das classes (aba Reclassificação): ${rc.join(', ')}`);
@@ -1378,7 +1675,7 @@ const expQGIS = (F, pl) => header(F, '#') + '\n' + eqLine(F, pl || 'qgis');
 function expGEE(F){ const t = terms(F, 'gee'); return header(F, '//') + `\n// "stack" = ee.Image com uma banda por critério, já padronizada\nvar indiceAHP = stack.expression(\n  '${t.map(x => `${x.w}*${x.ref}`).join(' + ')}'\n).rename('indice_AHP');`; }
 function expOAT(F){ const lab = names(), L = levels(); let out = header(F, '#') + `\n# Cenários OAT com renormalização (Chen et al., 2010)\n\n# BASE\n` + eqLine(F, 'qgis'); F.w.forEach((_,m) => L.forEach(p => { const x = scen(F.w, m, p/100); if(!x) return; out += `\n\n# ${lab[m]} ${p > 0 ? '+' : ''}${p}%\n` + eqLine({...F, w:x}, 'qgis'); })); return out; }
 function expRC(F){
-  const s = sanitize(names()), parts = [`# AHP Auditor · ${P.nome} · tabelas de reclassificação · ${today()}`, '# Formato do QGIS "Reclassificar por tabela": mínimo, máximo, valor (mínimo incluído, máximo excluído)'];
+  const s = sanitize(names()), parts = [`# ${stampTxt()} · ${P.nome} · tabelas de reclassificação · ${today()}`, '# Formato do QGIS "Reclassificar por tabela": mínimo, máximo, valor (mínimo incluído, máximo excluído)'];
   let any = false;
   P.criteria.forEach((c,i) => { const r = clsResult(c); if(!r) return; any = true; parts.push(`\n# ${c.name} → ${s[i]}_rc  (peso do critério ${fe(F.w[i],4)}; CR das classes ${r.a.CR == null ? 'n/a' : fe(r.a.CR,4)})`); parts.push('min,max,valor'); c.classes.items.forEach((x,k) => parts.push(`${x.min},${x.max},${fe(r.score[k],4)}`)); parts.push('# pesos locais: ' + c.classes.items.map((x,k) => `${x.name} ${fe(r.a.w[k],4)}`).join('; ')); parts.push('# pesos globais: ' + c.classes.items.map((x,k) => `${x.name} ${fe(F.w[i]*r.a.w[k],4)}`).join('; ')); });
   if(!any) parts.push('\n# Nenhum critério tem classes ponderadas. Crie-as na etapa Classes.');
@@ -1392,14 +1689,16 @@ function expCSV(F){
   const wr = roundLR(F.w, 3); L.push(['Critério','Peso','Peso arredondado','Percentual'].map(q).join(sep)); F.w.forEach((v,i) => L.push([q(lab[i]), numFmt(v,4), numFmt(wr[i],3), numFmt(v*100,1)].join(sep))); L.push('');
   if(F.a) [['lambda_max',F.a.lam],['CI',F.a.CI],['RI',F.a.RI],['CR',F.a.CR],['GCI',F.a.GCI]].forEach(([k,v]) => L.push([q(k), v == null ? '' : numFmt(v,4)].join(sep)));
   else F.ind.forEach((a,k) => L.push([q('CR ' + P.experts[k].name), numFmt(a.CR,4)].join(sep)));
+  if(P.sobol && P.sobol.B){ const b = P.sobol.B; L.push(''); L.push(['Critério','Sobol S','IC95 S','Sobol ST','IC95 ST'].map(q).join(sep)); b.rotulos.forEach((x,i) => L.push([q(x), numFmt(b.Sagg[i],4), numFmt(b.SaggCI[i],4), numFmt(b.STagg[i],4), numFmt(b.STaggCI[i],4)].join(sep))); }
   if(P.mc.res){ const r = P.mc.res; L.push(''); L.push(['Critério','MC média','MC DP','IC95 inf','IC95 sup','P(mantém posição)'].map(q).join(sep)); lab.forEach((x,i) => L.push([q(x), numFmt(r.mean[i],4), numFmt(r.sd[i],4), numFmt(r.lo[i],4), numFmt(r.hi[i],4), numFmt(r.pKeep[i],3)].join(sep))); }
+  L.push(''); L.push([q('Gerado por'), q(stampTxt()), q(today())].join(sep));
   return L.join('\n');
 }
 const texEsc = s => String(s).replace(/([&%$#_{}])/g,'\\$1');
 function expTeX(F){
   const lab = names(), n = lab.length, T = matricesForTable(F)[0], a = F.a || A_(T.M);
   const cell = v => { const x = frac(v); return x ? (x.includes('/') ? `$${x}$` : x) : fe(v,3); };
-  let s = `% Requer \\usepackage{booktabs}\n\\begin{table}[htbp]\n\\centering\n\\caption{${texEsc(T.title)} e pesos dos critérios pelo AHP}\n\\label{tab:ahp}\n\\begin{tabular}{l${'c'.repeat(n)}cc}\n\\toprule\nCritério & ${lab.map((_,j) => 'C' + (j+1)).join(' & ')} & Peso & \\% \\\\\n\\midrule\n`;
+  let s = `% Gerado por ${stampTxt()} em ${today()}\n% Requer \\usepackage{booktabs}\n\\begin{table}[htbp]\n\\centering\n\\caption{${texEsc(T.title)} e pesos dos critérios pelo AHP}\n\\label{tab:ahp}\n\\begin{tabular}{l${'c'.repeat(n)}cc}\n\\toprule\nCritério & ${lab.map((_,j) => 'C' + (j+1)).join(' & ')} & Peso & \\% \\\\\n\\midrule\n`;
   T.M.forEach((r,i) => { s += `C${i+1} ${texEsc(lab[i])} & ${r.map(cell).join(' & ')} & ${fe(F.w[i],3)} & ${fe(F.w[i]*100,1)} \\\\\n`; });
   return s + `\\bottomrule\n\\end{tabular}\n\\par\\smallskip\n\\footnotesize ${F.kind === 'aip' ? texEsc(finalCRText(F)) + '.' : `$\\lambda_{\\max} = ${fe(a.lam,4)}$; CI $= ${fe(a.CI,4)}$; RI $= ${a.RI}$; CR $= ${fe(a.CR,4)}$.`} Método: ${texEsc(METHOD[P.method])}. RI segundo ${texEsc(RI_SRC[P.ri])}.\n\\end{table}`;
 }
@@ -1407,7 +1706,7 @@ function expABNT(F){
   const lab = names(), T = matricesForTable(F)[0], a = F.a || A_(T.M);
   const cols = ['Critério', ...lab.map((_,j) => 'C' + (j+1)), 'Peso', '%'], rows = T.M.map((r,i) => [`C${i+1} ${lab[i]}`, ...r.map(v => frac(v) || f(v,3)), f(F.w[i],3), f(F.w[i]*100,1)]);
   const wd = cols.map((c,k) => Math.max(c.length, ...rows.map(r => String(r[k]).length))), line = r => r.map((v,k) => k === 0 ? String(v).padEnd(wd[k]) : String(v).padStart(wd[k])).join('  '), rule = '─'.repeat(sum(wd) + 2*(wd.length - 1));
-  return [`Tabela 1 – ${T.title} e pesos dos critérios (AHP)`, rule, line(cols), rule, ...rows.map(line), rule, F.kind === 'aip' ? finalCRText(F) : `λmax = ${f(a.lam,4)}; CI = ${f(a.CI,4)}; RI = ${f(a.RI, P.ri === 'al' ? 4 : 2)}; CR = ${f(a.CR,4)}.`, `Fonte: elaborado ${P.author ? 'por ' + P.author : 'pelo autor'} (${new Date().getFullYear()}), com base em Saaty (1980). RI segundo ${RI_SRC[P.ri]}.`].join('\n');
+  return [`Tabela 1 – ${T.title} e pesos dos critérios (AHP)`, rule, line(cols), rule, ...rows.map(line), rule, F.kind === 'aip' ? finalCRText(F) : `λmax = ${f(a.lam,4)}; CI = ${f(a.CI,4)}; RI = ${f(a.RI, P.ri === 'al' ? 4 : 2)}; CR = ${f(a.CR,4)}.`, `Fonte: elaborado ${P.author ? 'por ' + P.author : 'pelo autor'} (${new Date().getFullYear()}), com base em Saaty (1980), no AHP Auditor ${VERSION} (JEAN MARY, 2026). RI segundo ${RI_SRC[P.ri]}.`].join('\n');
 }
 function buildJSON(p){
   const keep = P; P = p || P; const F = finalResult(), lab = names(), s = sanitize(lab);
@@ -1419,24 +1718,63 @@ function buildJSON(p){
     results:res,
     sensitivity:{niveis_pc:levels(), cenarios:F.w.map((_,m) => ({criterio:lab[m], inversao_pc:inversion(F.w, m), pesos:levels().map(pc => ({pc, pesos:scen(F.w, m, pc/100)}))}))},
     monte_carlo:P.mc.res ? {iteracoes:P.mc.res.iter, passos:P.mc.res.steps, semente:P.mc.res.seed, media:P.mc.res.mean, dp:P.mc.res.sd, ic95_inf:P.mc.res.lo, ic95_sup:P.mc.res.hi, p_mantem_posicao:P.mc.res.pKeep, p_ranking_identico:P.mc.res.pSame, p_cr_ok:P.mc.res.pCR} : null,
-    validacao:P.val, history:P.history,
-    ui:{editing:P.editing, view:P.view, agg:P.agg, ext:P.ext, csvFmt:P.csvFmt}
+    validacao:P.val, selecao_variaveis:P.sel || null, sobol:P.sobol || null, history:P.history,
+    ui:{editing:P.editing, view:P.view, agg:P.agg, ext:P.ext, csvFmt:P.csvFmt},
+    projeto_completo:JSON.parse(JSON.stringify(P))
   }, null, 2);
   P = keep; return out;
 }
 function projectFromJSON(txt){
   const J = JSON.parse(txt);
+  if(J.projeto_completo && J.projeto_completo.criteria && J.projeto_completo.experts){ const p = normalizeProject(JSON.parse(JSON.stringify(J.projeto_completo))); p.id = uidGen(); return p; }
   if(!J.criteria || !J.matrices || !J.matrices.length) throw new Error('O JSON não tem as seções "criteria" e "matrices".');
   const n = J.criteria.length; if(n < 3 || n > 15) throw new Error('O número de critérios deve estar entre 3 e 15.');
   const p = baseProject(); p.nome = (J.meta && J.meta.projeto) || 'Projeto importado'; p.example = !!(J.meta && J.meta.exemplo);
   p.criteria = J.criteria.map(c => ({name:c.nome, dir:c.direcao === 'custo' ? 'c' : 'b', scale:c.escala || '01', classes:c.classes ? {items:c.classes.itens, M:c.classes.matriz.map(r => r.map(parseVal))} : null}));
   p.experts = J.matrices.map(m => { const M = m.matriz.map(r => r.map(parseVal)); if(M.length !== n || M.some(r => r.length !== n || r.some(v => !(v > 0)))) throw new Error('Matriz de ' + m.especialista + ' com tamanho ou valores inválidos.'); return {name:m.especialista, weight:m.peso ?? 1, M}; });
   if(J.meta){ p.method = J.meta.metodo || 'ev'; p.ri = J.meta.tabela_RI || 'saaty'; p.author = J.meta.autor || ''; }
-  p.history = J.history || []; p.val = J.validacao || null;
+  p.history = J.history || []; p.val = J.validacao || null; p.sel = J.selecao_variaveis || null; p.sobol = J.sobol || null;
   if(J.ui) Object.assign(p, {editing:Math.min(J.ui.editing || 0, p.experts.length - 1), view:String(J.ui.view ?? '0'), agg:J.ui.agg || 'aij', ext:!!J.ui.ext, csvFmt:J.ui.csvFmt || 'br'});
   return normalizeProject(p);
 }
 /* metodologia */
+function swSentence(pt){
+  return pt ? `Todos os cálculos foram executados no AHP Auditor, versão ${VERSION} (JEAN MARY, 2026), software de código aberto cujos algoritmos foram conferidos com casos de referência e com implementações independentes em R e Python${APP_DOI ? `; DOI ${APP_DOI}` : ''}.`
+    : `All computations were performed with AHP Auditor version ${VERSION} (Jean Mary, 2026), open-source software whose algorithms were verified against reference cases and independent R and Python implementations${APP_DOI ? ` (DOI ${APP_DOI})` : ''}.`;
+}
+function sobolMet(pt, num){
+  const out = [], A = P.sobol && P.sobol.A, B = P.sobol && P.sobol.B;
+  const top = (R, labs) => R.STagg.map((_,i) => i).sort((a,b) => R.STagg[b] - R.STagg[a]).slice(0, 3).map(i => `${labs[i]} (${pt ? 'S_T' : 'S_T'} = ${num(R.STagg[i],2)})`);
+  if(!A && !B) return out;
+  out.push(pt ? `Complementarmente à análise um-de-cada-vez, que explora apenas uma pequena fração do espaço de variação dos fatores (Saltelli e Annoni, 2010), aplicou-se a análise de sensibilidade global baseada em variância de Sobol (Sobol', 2001). Os índices de primeira ordem (S), que medem o efeito isolado de cada fator, foram estimados pelo estimador de Saltelli et al. (2010), e os índices totais (S_T), que incluem as interações, pelo estimador de Jansen (1999), com as matrizes de amostragem A, B e A_B^(i) e intervalos de confiança de 95% obtidos por médias de 16 lotes. Para saídas múltiplas, os índices foram resumidos pela média ponderada pela variância de cada saída (Gamboa et al., 2013).`
+    : `To complement the one-at-a-time analysis, which explores only a small fraction of the factor space (Saltelli and Annoni, 2010), we applied Sobol' variance-based global sensitivity analysis (Sobol', 2001). First-order indices (S) were estimated with the Saltelli et al. (2010) estimator and total-effect indices (S_T) with the Jansen (1999) estimator, using sampling matrices A, B and A_B^(i), with 95% confidence intervals from 16 batch means. For multiple outputs, indices were summarized as variance-weighted means across outputs (Gamboa et al., 2013).`);
+  if(A){ const labs = A.pares.map(([i,j]) => `${A.rotulos[i]} × ${A.rotulos[j]}`), low = A.STagg.filter(v => v < .01).length;
+    out.push(pt ? `No primeiro nível, os fatores foram os ${A.pares.length} julgamentos pareados, deslocados de forma contínua e uniforme em até ±${A.steps} ${A.steps > 1 ? 'posições' : 'posição'} da escala de Saaty, e as saídas foram os pesos dos critérios (N = ${A.N}; ${A.avaliacoes.toLocaleString('pt-BR')} avaliações; semente ${A.seed}). Os julgamentos mais influentes foram ${top(A, labs).join(', ')}; a soma dos índices de primeira ordem foi ${num(sum(A.Sagg),2)}, indicando que cerca de ${num(Math.max(0, 1 - sum(A.Sagg))*100,1)}% da variância dos pesos decorre de interações${low ? `, e ${low} ${low > 1 ? 'julgamentos apresentaram' : 'julgamento apresentou'} S_T < 0,01 (não influentes)` : ''}.`
+      : `At the first level, the factors were the ${A.pares.length} pairwise judgments, shifted continuously and uniformly by up to ±${A.steps} position${A.steps > 1 ? 's' : ''} on the Saaty scale, and the outputs were the criteria weights (N = ${A.N}; ${A.avaliacoes} model runs; seed ${A.seed}). The most influential judgments were ${top(A, labs).join(', ')}; the first-order indices summed to ${num(sum(A.Sagg),2)}${low ? `, and ${low} judgment${low > 1 ? 's' : ''} had S_T < 0.01 (non-influential)` : ''}.`); }
+  if(B){ const fx = B.incerteza === 'mc' ? (pt ? 'nos intervalos de 95% do Monte Carlo' : 'within the Monte Carlo 95% intervals') : (pt ? `em ±${B.incerteza}% de cada peso` : `within ±${B.incerteza}% of each weight`);
+    out.push(pt ? `No segundo nível, espacialmente explícito (Ligmann-Zielinska e Jankowski, 2014; Feizizadeh et al., 2014), os fatores foram os pesos dos critérios, amostrados de forma independente e uniforme ${fx} e renormalizados para somar 1, e a saída foi o índice de suscetibilidade em ${B.nPontos} pontos com os valores fuzzificados dos critérios (N = ${B.N}; semente ${B.seed}). Os pesos mais influentes foram ${top(B, B.rotulos).join(', ')}, e o desvio-padrão médio do índice induzido pela incerteza dos pesos foi de ${num(B.dpMedio,4)}.`
+      : `At the second, spatially explicit level (Ligmann-Zielinska and Jankowski, 2014; Feizizadeh et al., 2014), the factors were the criteria weights, sampled independently and uniformly ${fx} and rescaled to sum to one, and the output was the susceptibility index at ${B.nPontos} points with fuzzified criterion values (N = ${B.N}; seed ${B.seed}). The most influential weights were ${top(B, B.rotulos).join(', ')}, and the mean standard deviation of the index due to weight uncertainty was ${num(B.dpMedio,4)}.`); }
+  return out;
+}
+function refList(){
+  const L = [
+    'AGUARÓN, J.; MORENO-JIMÉNEZ, J. M. The geometric consistency index: approximated thresholds. European Journal of Operational Research, v. 147, n. 1, p. 137–145, 2003.',
+    'ALONSO, J. A.; LAMATA, M. T. Consistency in the analytic hierarchy process: a new approach. International Journal of Uncertainty, Fuzziness and Knowledge-Based Systems, v. 14, n. 4, p. 445–459, 2006.',
+    'CHEN, Y.; YU, J.; KHAN, S. Spatial sensitivity analysis of multi-criteria weights in GIS-based land suitability evaluation. Environmental Modelling & Software, v. 25, n. 12, p. 1582–1591, 2010.',
+    'CRAWFORD, G.; WILLIAMS, C. A note on the analysis of subjective judgment matrices. Journal of Mathematical Psychology, v. 29, n. 4, p. 387–405, 1985.',
+    'FORMAN, E.; PENIWATI, K. Aggregating individual judgments and priorities with the analytic hierarchy process. European Journal of Operational Research, v. 108, n. 1, p. 165–169, 1998.',
+    'SAATY, T. L. The analytic hierarchy process. New York: McGraw-Hill, 1980.',
+    'SAATY, T. L. How to make a decision: the analytic hierarchy process. Interfaces, v. 24, n. 6, p. 19–43, 1994.',
+    'SAATY, T. L. Decision-making with the AHP: why is the principal eigenvector necessary. European Journal of Operational Research, v. 145, n. 1, p. 85–91, 2003.',
+    citeABNT()];
+  if(P.val) L.push('HANLEY, J. A.; McNEIL, B. J. The meaning and use of the area under a receiver operating characteristic (ROC) curve. Radiology, v. 143, n. 1, p. 29–36, 1982.');
+  if(P.sel) L.push('DORMANN, C. F. et al. Collinearity: a review of methods to deal with it and a simulation study evaluating their performance. Ecography, v. 36, n. 1, p. 27–46, 2013.', 'NAIMI, B. et al. Where is positional uncertainty a problem for species distribution modelling? Ecography, v. 37, n. 2, p. 191–203, 2014.', "O'BRIEN, R. M. A caution regarding rules of thumb for variance inflation factors. Quality & Quantity, v. 41, n. 5, p. 673–690, 2007.", 'SPEARMAN, C. The proof and measurement of association between two things. American Journal of Psychology, v. 15, n. 1, p. 72–101, 1904.');
+  if(P.sobol && (P.sobol.A || P.sobol.B)){
+    L.push('GAMBOA, F. et al. Sensitivity indices for multivariate outputs. Comptes Rendus Mathématique, v. 351, n. 7–8, p. 307–310, 2013.', 'JANSEN, M. J. W. Analysis of variance designs for model output. Computer Physics Communications, v. 117, n. 1–2, p. 35–43, 1999.', 'SALTELLI, A. et al. Variance based sensitivity analysis of model output: design and estimator for the total sensitivity index. Computer Physics Communications, v. 181, n. 2, p. 259–270, 2010.', 'SALTELLI, A.; ANNONI, P. How to avoid a perfunctory sensitivity analysis. Environmental Modelling & Software, v. 25, n. 12, p. 1508–1517, 2010.', "SOBOL', I. M. Global sensitivity indices for nonlinear mathematical models and their Monte Carlo estimates. Mathematics and Computers in Simulation, v. 55, n. 1–3, p. 271–280, 2001.");
+    if(P.sobol.B) L.push('FEIZIZADEH, B.; JANKOWSKI, P.; BLASCHKE, T. A GIS based spatially-explicit sensitivity and uncertainty analysis approach for multi-criteria decision analysis. Computers & Geosciences, v. 64, p. 81–95, 2014.', 'LIGMANN-ZIELINSKA, A.; JANKOWSKI, P. Spatially-explicit integrated uncertainty and sensitivity analysis of criteria weights in multicriteria land suitability evaluation. Environmental Modelling & Software, v. 57, p. 235–247, 2014.');
+  }
+  return L.sort((a,b) => a.localeCompare(b, 'pt'));
+}
 function metText(lang){
   const F = finalResult(), lab = names(), n = lab.length, pt = lang === 'pt', m = P.experts.length;
   const num = (v,d) => pt ? f(v,d) : fe(v,d);
@@ -1461,8 +1799,10 @@ function metText(lang){
     const minInv = mi.length ? Math.min(...mi) : null, km = inv.findIndex(x => x != null && Math.abs(x) === minInv);
     out.push(`A robustez dos pesos foi avaliada por análise de sensibilidade um-de-cada-vez (OAT), com variações de ±10% e ±20% em cada peso e renormalização proporcional dos demais (Chen et al., 2010). ${minInv == null ? 'Nenhuma variação até ±99% alterou o ranking dos critérios.' : minInv > 20 ? `Nenhuma variação de até ±20% alterou o ranking dos critérios; a menor variação capaz de invertê-lo foi de ${inv[km] > 0 ? '+' : ''}${inv[km]}% no peso de ${lab[km]}.` : `A menor variação capaz de alterar o ranking foi de ${inv[km] > 0 ? '+' : ''}${inv[km]}% no peso de ${lab[km]}.`}`);
     if(P.mc.res){ const r = P.mc.res; out.push(`A incerteza dos julgamentos foi quantificada por simulação de Monte Carlo com ${r.iter.toLocaleString('pt-BR')} iterações (semente ${r.seed}), deslocando cada julgamento em até ±${r.steps} posição(ões) da escala de Saaty. Os intervalos de 95% dos pesos foram: ${lab.map((x,i) => `${x} ${num(r.lo[i],3)}–${num(r.hi[i],3)}`).join('; ')}. O critério ${lab[order[0]]} manteve a primeira posição em ${num(r.pTop*100,1)}% das simulações, e o ranking completo se manteve idêntico em ${num(r.pSame*100,1)}%.`); }
+    out.push(...sobolMet(true, num));
     if(P.val) out.push(`O mapa de suscetibilidade foi validado com ${P.val.P} pontos de ocorrência e ${P.val.N} pontos de fundo, por meio da curva ROC. A área sob a curva foi AUC = ${num(P.val.auc,3)} (IC 95%: ${num(P.val.lo,3)}–${num(P.val.hi,3)}; Hanley e McNeil, 1982).`);
-    out.push('\nReferências\nAGUARÓN, J.; MORENO-JIMÉNEZ, J. M. The geometric consistency index: approximated thresholds. European Journal of Operational Research, v. 147, n. 1, p. 137–145, 2003.\nALONSO, J. A.; LAMATA, M. T. Consistency in the analytic hierarchy process: a new approach. International Journal of Uncertainty, Fuzziness and Knowledge-Based Systems, v. 14, n. 4, p. 445–459, 2006.\nCHEN, Y.; YU, J.; KHAN, S. Spatial sensitivity analysis of multi-criteria weights in GIS-based land suitability evaluation. Environmental Modelling & Software, v. 25, n. 12, p. 1582–1591, 2010.\nCRAWFORD, G.; WILLIAMS, C. A note on the analysis of subjective judgment matrices. Journal of Mathematical Psychology, v. 29, n. 4, p. 387–405, 1985.\n' + (P.sel ? 'DORMANN, C. F. et al. Collinearity: a review of methods to deal with it and a simulation study evaluating their performance. Ecography, v. 36, n. 1, p. 27–46, 2013.\n' : '') + 'FORMAN, E.; PENIWATI, K. Aggregating individual judgments and priorities with the analytic hierarchy process. European Journal of Operational Research, v. 108, n. 1, p. 165–169, 1998.\nHANLEY, J. A.; McNEIL, B. J. The meaning and use of the area under a receiver operating characteristic (ROC) curve. Radiology, v. 143, n. 1, p. 29–36, 1982.\n' + (P.sel ? 'NAIMI, B. et al. Where is positional uncertainty a problem for species distribution modelling? Ecography, v. 37, n. 2, p. 191–203, 2014.\nO\'BRIEN, R. M. A caution regarding rules of thumb for variance inflation factors. Quality & Quantity, v. 41, n. 5, p. 673–690, 2007.\n' : '') + 'SAATY, T. L. The analytic hierarchy process. New York: McGraw-Hill, 1980.\nSAATY, T. L. How to make a decision: the analytic hierarchy process. Interfaces, v. 24, n. 6, p. 19–43, 1994.\nSAATY, T. L. Decision-making with the AHP: why is the principal eigenvector necessary. European Journal of Operational Research, v. 145, n. 1, p. 85–91, 2003.\n' + (P.sel ? 'SPEARMAN, C. The proof and measurement of association between two things. American Journal of Psychology, v. 15, n. 1, p. 72–101, 1904.\n' : '') + '\nConfira volume e páginas no DOI antes de citar.');
+    out.push(swSentence(true));
+    out.push('\nReferências\n' + refList().join('\n') + '\n\nConfira volume e páginas no DOI antes de citar.');
   } else {
     out.push(`The weights of the ${n} criteria (${lab.join(', ')}) were derived with the Analytic Hierarchy Process (AHP; Saaty, 1980) from pairwise comparisons on the fundamental 1–9 scale${m > 1 ? `, provided by ${m} experts. Judgments were aggregated ${P.agg === 'aij' ? 'by the weighted geometric mean of individual judgments (AIJ)' : 'by the weighted geometric mean of individual priority vectors (AIP)'}, following Forman and Peniwati (1998)` : ''}. The priority vector was computed as the ${METHOD_EN[P.method]}${P.method === 'ev' ? ' with a tolerance of 10⁻¹² (Saaty, 2003)' : P.method === 'geo' ? ' (Crawford and Williams, 1985)' : ''}.`);
     if(F.a) out.push(`Consistency was assessed with the consistency index, CI = (λmax − n)/(n − 1), and the consistency ratio, CR = CI/RI, using the random index (RI) of ${RI_SRC[P.ri]}. The ${F.kind === 'aij' ? 'aggregated ' : ''}matrix yielded λmax = ${num(F.a.lam,4)}, CI = ${num(F.a.CI,4)} and CR = ${num(F.a.CR,4)}, ${F.a.CR <= crLimit(n) ? 'below' : 'above'} the ${num(crLimit(n),2)} threshold recommended by Saaty (1994).`);
@@ -1473,15 +1813,17 @@ function metText(lang){
     const inv = F.w.map((_,k) => inversion(F.w, k)), mi = inv.map(Math.abs).filter(x => !isNaN(x) && x > 0), minInv = mi.length ? Math.min(...mi) : null, km = inv.findIndex(x => x != null && Math.abs(x) === minInv);
     out.push(`Weight robustness was tested with a one-at-a-time (OAT) sensitivity analysis, varying each weight by ±10% and ±20% and rescaling the others proportionally (Chen et al., 2010). ${minInv == null ? 'No change up to ±99% altered the criteria ranking.' : `The smallest change that altered the ranking was ${inv[km] > 0 ? '+' : ''}${inv[km]}% in the weight of ${lab[km]}.`}`);
     if(P.mc.res){ const r = P.mc.res; out.push(`Judgment uncertainty was quantified with a Monte Carlo simulation of ${r.iter} iterations (seed ${r.seed}), shifting each judgment by up to ±${r.steps} position(s) on the Saaty scale. The 95% intervals of the weights were: ${lab.map((x,i) => `${x} ${num(r.lo[i],3)}–${num(r.hi[i],3)}`).join('; ')}. ${lab[order[0]]} kept the first rank in ${num(r.pTop*100,1)}% of the simulations.`); }
+    out.push(...sobolMet(false, num));
     if(P.val) out.push(`The susceptibility map was validated with ${P.val.P} occurrence points and ${P.val.N} background points using the ROC curve, yielding AUC = ${num(P.val.auc,3)} (95% CI: ${num(P.val.lo,3)}–${num(P.val.hi,3)}; Hanley and McNeil, 1982).`);
   }
-  return out.join(pt ? '\n\n' : '\n\n');
+  if(!pt) out.push(swSentence(false));
+  return out.filter(Boolean).join('\n\n');
 }
 function expR(){
   const S = P.sel;
   if(!S) return '# Rode a seleção de variáveis (etapa 1) para gerar o script de reprodução em R.';
   const q = s => '"' + String(s).replace(/"/g, '\\"') + '"', forced = S.labels.filter((_,i) => S.forced[i]);
-  return `# AHP Auditor ${VERSION} · reprodução da seleção de variáveis em R (somente base R)
+  return `# ${stampTxt()} · reprodução da seleção de variáveis em R (somente base R)
 # Projeto: ${P.nome} · análise de ${S.data}
 # Resultado no app: ${S.keep.length} de ${S.labels.length} variáveis aceitas -> ${S.keep.map(i => S.labels[i]).join(', ')}
 
@@ -1539,7 +1881,248 @@ repeat {
 keep                         # variáveis aceitas
 if (length(keep) > 1) round(vif(x[, keep]), 2)`;
 }
+const R_VERIF = `# =============================================================================
+# AHP Auditor @@VERSION@@ · conferência independente em R
+# Projeto: @@PROJETO@@ · script gerado em @@DATA@@
+#
+# Recalcula, sem usar o app, tudo o que está no JSON de auditoria e compara:
+# pesos (autovetor, média geométrica e aritmética), lambda max, CI, CR, GCI,
+# pesos das classes, Spearman, valores-p, VIF, seleção de variáveis e os índices
+# de Sobol (com amostras do próprio R, independentes das do app).
+#
+# Requer: install.packages("jsonlite")      Opcional: install.packages("usdm")
+# Uso: coloque os arquivos na mesma pasta, ajuste os nomes abaixo e rode tudo.
+# A saída completa fica também em "conferencia_R.txt" (anexe ao apêndice).
+# =============================================================================
+
+arq_json   <- "auditoria_ahp.json"     # aba "JSON de auditoria" do app
+arq_pontos <- "pontos_amostrados.csv"  # CSV usado na seleção de variáveis (ou NA)
+arq_fuzzy  <- "pontos_fuzzy.csv"       # CSV usado no Sobol espacial (ou NA)
+sep_csv <- ";"; dec_csv <- ","         # use sep_csv <- "," e dec_csv <- "." para CSV em formato inglês
+N_sobol <- 1024                        # amostras-base do Sobol no R
+
+library(jsonlite)
+sink("conferencia_R.txt", split = TRUE)
+J <- fromJSON(arq_json, simplifyVector = FALSE)
+cat("Conferência do AHP Auditor", J$meta$versao, "· projeto:", J$meta$projeto, "\\n")
+cat("R", R.version$major, ".", R.version$minor, " · ", format(Sys.time()), "\\n\\n", sep = "")
+
+# ---------------------------------------------------------------- utilidades
+vec <- function(x) as.numeric(unlist(x))
+vecn <- function(x) vapply(x, function(v) if (is.null(v)) NA_real_ else as.numeric(v), 0)  # mantém posições de valores nulos
+num1 <- function(s) {
+  s <- as.character(s)
+  if (grepl("/", s, fixed = TRUE)) { p <- as.numeric(strsplit(s, "/", fixed = TRUE)[[1]]); p[1] / p[2] } else as.numeric(s)
+}
+matriz <- function(m) {
+  n <- length(m); M <- matrix(0, n, n)
+  for (i in seq_len(n)) for (j in seq_len(n)) M[i, j] <- num1(m[[i]][[j]])
+  M
+}
+mat <- function(x) do.call(rbind, lapply(x, function(r) vapply(r, function(v) if (is.null(v)) NA_real_ else as.numeric(v), 0)))
+
+itens <- character(); difs <- numeric(); tols <- numeric(); oks <- logical()
+conf <- function(item, app, r, tol = 1e-6) {
+  a <- as.numeric(unlist(app)); b <- as.numeric(unlist(r)); d <- NA; ok <- NA
+  if (length(a) == length(b) && length(a) > 0 && !anyNA(a) && !anyNA(b)) {
+    d <- max(abs(a - b)); ok <- all(abs(a - b) <= tol)
+  }
+  itens <<- c(itens, item); difs <<- c(difs, d); tols <<- c(tols, max(tol)); oks <<- c(oks, ok)
+  cat(sprintf("  %-58s %s\\n", item, if (is.na(ok)) "não comparável" else if (ok) "aprovado" else "FALHOU"))
+}
+
+# ---------------------------------------------------------------- AHP
+w_ev  <- function(A) { e <- eigen(A); k <- which.max(Re(e$values)); w <- abs(Re(e$vectors[, k])); w / sum(w) }
+w_geo <- function(A) { g <- exp(rowMeans(log(A))); g / sum(g) }
+w_ari <- function(A) rowMeans(sweep(A, 2, colSums(A), "/"))
+pesos <- function(A, m) switch(m, ev = w_ev(A), geo = w_geo(A), ari = w_ari(A))
+lam_max <- function(A, w) mean(as.vector(A %*% w) / w)
+RI <- list(saaty = c(0, 0, 0.58, 0.90, 1.12, 1.24, 1.32, 1.41, 1.45, 1.49, 1.51, 1.48, 1.56, 1.57, 1.59),
+           al    = c(0, 0, 0.5245, 0.8815, 1.1086, 1.2479, 1.3417, 1.4056, 1.4499, 1.4854, 1.5141, 1.5365, 1.5551, 1.5713, 1.5838))
+cr_of <- function(A, w, ri) { n <- nrow(A); if (n < 3) return(NA); ((lam_max(A, w) - n) / (n - 1)) / ri[n] }
+gci <- function(A) {
+  w <- w_geo(A); n <- nrow(A); s <- 0
+  for (i in 1:(n - 1)) for (j in (i + 1):n) s <- s + log(A[i, j] * w[j] / w[i])^2
+  2 * s / ((n - 1) * (n - 2))
+}
+
+metodo <- J$meta$metodo; ri <- RI[[J$meta$tabela_RI]]
+Ms  <- lapply(J$matrices, function(m) matriz(m$matriz))
+lam <- vapply(J$matrices, function(m) as.numeric(m$peso_normalizado), 0)
+agg <- J$results$agregacao
+modelo <- function(Ms) {
+  if (length(Ms) == 1) return(list(w = pesos(Ms[[1]], metodo), G = Ms[[1]]))
+  if (agg == "AIJ") {
+    G <- exp(Reduce(function(a, b) a + b, Map(function(M, l) l * log(M), Ms, lam)))
+    return(list(w = pesos(G, metodo), G = G))
+  }
+  W <- sapply(Ms, pesos, m = metodo)
+  g <- exp(as.vector(log(W) %*% lam)); list(w = g / sum(g), G = NULL)
+}
+
+cat("1. Pesos e consistência\\n")
+mo <- modelo(Ms); n <- length(mo$w)
+if (agg == "AIP") {
+  conf("Pesos do grupo (AIP)", J$results$pesos, mo$w)
+  for (e in seq_along(Ms)) {
+    cr <- J$results$CR_individuais[[e]]
+    if (!is.null(cr)) conf(paste("CR de", J$matrices[[e]]$especialista), cr, cr_of(Ms[[e]], pesos(Ms[[e]], metodo), ri))
+  }
+} else {
+  G <- mo$G; lm <- lam_max(G, mo$w)
+  conf("Pesos usados no modelo", J$results$pesos_usados, mo$w)
+  conf("Pesos pelo autovetor principal", J$results$pesos_EV, w_ev(G))
+  conf("Pesos pela média geométrica (RGMM)", J$results$pesos_RGMM, w_geo(G))
+  conf("Pesos pela média aritmética", J$results$pesos_aritmetica, w_ari(G))
+  conf("Lambda max", J$results$lambda_max, lm)
+  conf("Índice de consistência (CI)", J$results$CI, (lm - n) / (n - 1))
+  if (!is.null(J$results$CR)) conf("Razão de consistência (CR)", J$results$CR, cr_of(G, mo$w, ri))
+  if (n > 2) conf("Índice de consistência geométrico (GCI)", J$results$GCI, gci(G))
+}
+for (cri in J$criteria) if (!is.null(cri$classes)) {
+  conf(paste("Pesos locais das classes de", cri$nome), cri$classes$resultado$pesos_locais, pesos(matriz(cri$classes$matriz), metodo))
+}
+
+# ---------------------------------------------------------------- seleção de variáveis
+S <- J$selecao_variaveis
+selecao <- function(x, rho, th_rho, th_vif, manter) {
+  vif <- function(d) diag(solve(cor(d)))
+  keep <- colnames(x); bloq <- character(0)
+  repeat {
+    r <- abs(rho[keep, keep, drop = FALSE]); r[lower.tri(r, diag = TRUE)] <- 0
+    for (pr in bloq) { ab <- strsplit(pr, "|", fixed = TRUE)[[1]]; if (all(ab %in% keep)) r[ab[1], ab[2]] <- 0 }
+    if (max(r) <= th_rho) break
+    ij <- which(r == max(r), arr.ind = TRUE)[1, ]
+    a <- rownames(r)[ij[1]]; b <- colnames(r)[ij[2]]
+    if (a %in% manter && b %in% manter) { bloq <- c(bloq, paste(a, b, sep = "|")); next }
+    v <- vif(x[, keep, drop = FALSE])
+    sai <- if (a %in% manter) b else if (b %in% manter) a else if (abs(v[a] - v[b]) > 1e-9) {
+      if (v[a] > v[b]) a else b
+    } else {
+      ma <- mean(abs(rho[a, setdiff(keep, a)])); mb <- mean(abs(rho[b, setdiff(keep, b)]))
+      if (ma > mb + 1e-12) a else b
+    }
+    keep <- setdiff(keep, sai)
+  }
+  repeat {
+    if (length(keep) < 2) break
+    v <- vif(x[, keep, drop = FALSE])
+    if (max(v) <= th_vif) break
+    cand <- v[!(names(v) %in% manter) & v > th_vif]
+    if (!length(cand)) break
+    keep <- setdiff(keep, names(which.max(cand)))
+  }
+  keep
+}
+if (!is.null(S) && !is.na(arq_pontos) && file.exists(arq_pontos)) {
+  cat("\\n2. Seleção de variáveis\\n")
+  dados <- read.csv(arq_pontos, sep = sep_csv, dec = dec_csv, check.names = FALSE)
+  vars <- unlist(S$labels)
+  x <- na.omit(dados[, vars])
+  conf("Número de pontos completos", S$n, nrow(x), 0)
+  rho <- cor(x, method = "spearman")
+  conf("Matriz de correlação de Spearman", mat(S$rho), rho, 1e-9)
+  p <- matrix(0, length(vars), length(vars))
+  for (i in seq_along(vars)) for (j in seq_along(vars)) if (i != j)
+    p[i, j] <- suppressWarnings(cor.test(x[[i]], x[[j]], method = "spearman", exact = FALSE)$p.value)
+  conf("Valores-p de Spearman (aproximação t)", mat(S$p), p, 1e-6)
+  v0 <- tryCatch(diag(solve(cor(x))), error = function(e) rep(NA, length(vars)))
+  conf("VIF inicial de cada variável", vecn(S$vif0), v0, 1e-6)
+  manter <- vars[vapply(S$forced, isTRUE, TRUE)]
+  keep_app <- vars[vec(S$keep) + 1]
+  keep_R <- selecao(x, rho, S$thrR, S$thrV, manter)
+  cat("  aceitas pelo app:", paste(keep_app, collapse = ", "), "\\n  aceitas pelo R:  ", paste(keep_R, collapse = ", "), "\\n")
+  conf("Mesmo conjunto de variáveis aceitas", 0, if (setequal(keep_R, keep_app)) 0 else 1, 0)
+  if (length(keep_R) > 1) conf("VIF final das variáveis aceitas", vecn(S$vifF)[vec(S$keep) + 1], diag(solve(cor(x[, keep_app, drop = FALSE]))), 1e-6)
+  if (requireNamespace("usdm", quietly = TRUE)) {
+    u <- tryCatch({
+      kp <- if (length(manter)) manter else NULL
+      v1 <- usdm::vifcor(x, th = S$thrR, method = "spearman", keep = kp)
+      rest <- setdiff(vars, v1@excluded)
+      v2 <- usdm::vifstep(x[, rest, drop = FALSE], th = S$thrV, keep = kp)
+      setdiff(rest, v2@excluded)
+    }, error = function(e) { cat("  usdm não rodou com estes argumentos:", conditionMessage(e), "\\n"); NULL })
+    if (!is.null(u)) {
+      cat("  aceitas pelo usdm:", paste(u, collapse = ", "), "\\n")
+      conf("Mesmo conjunto do usdm::vifcor + vifstep (informativo)", 0, if (setequal(u, keep_app)) 0 else 1, 0)
+    }
+  }
+}
+
+# ---------------------------------------------------------------- Sobol
+# Mesmos estimadores do app (Saltelli et al., 2010; Jansen, 1999), saída centrada,
+# índices agregados ponderados pela variância de cada saída. Amostras do R, então
+# a comparação é feita dentro do erro de Monte Carlo (máx. de 0,03 e 2 × IC do app).
+sobol_R <- function(ev, k, N, seed) {
+  set.seed(seed)
+  A <- matrix(runif(N * k), N, k); B <- matrix(runif(N * k), N, k)
+  fA <- ev(A); fB <- ev(B)
+  ABi <- function(i) { AB <- A; AB[, i] <- B[, i]; ev(AB) }
+  sAB <- 0; for (i in seq_len(k)) sAB <- sAB + colSums(ABi(i))
+  c0 <- (colSums(fA) + colSums(fB) + sAB) / (N * (k + 2))
+  m <- (colSums(fA) + colSums(fB)) / (2 * N)
+  V <- (colSums(fA^2) + colSums(fB^2)) / (2 * N) - m^2
+  S1 <- ST <- numeric(k)
+  for (i in seq_len(k)) {
+    d <- ABi(i) - fA
+    S1[i] <- sum(colMeans(sweep(fB, 2, c0) * d)); ST[i] <- sum(colMeans(d^2)) / 2
+  }
+  list(S = S1 / sum(V), ST = ST / sum(V))
+}
+SC <- c(1/9, 1/8, 1/7, 1/6, 1/5, 1/4, 1/3, 1/2, 1, 2:9); LS <- log(SC)
+pos_of <- function(v) {
+  l <- log(v); if (l <= LS[1]) return(0); if (l >= LS[17]) return(16)
+  t <- max(which(LS <= l)); (t - 1) + (l - LS[t]) / (LS[t + 1] - LS[t])
+}
+val_at <- function(p) { p <- min(16, max(0, p)); t <- min(15, floor(p)); fr <- p - t; exp(LS[t + 1] + fr * (LS[t + 2] - LS[t + 1])) }
+
+SA <- J$sobol$A
+if (!is.null(SA)) {
+  cat("\\n3. Sobol: julgamentos → pesos (pode levar alguns minutos)\\n")
+  pares <- do.call(rbind, lapply(SA$pares, function(p) vec(p) + 1))
+  pos <- lapply(Ms, function(M) apply(pares, 1, function(ij) pos_of(M[ij[1], ij[2]])))
+  f_A <- function(u) {
+    Mp <- lapply(seq_along(Ms), function(e) {
+      M <- Ms[[e]]
+      for (f in seq_len(nrow(pares))) {
+        v <- val_at(pos[[e]][f] + (2 * u[f] - 1) * SA$steps)
+        M[pares[f, 1], pares[f, 2]] <- v; M[pares[f, 2], pares[f, 1]] <- 1 / v
+      }
+      M
+    })
+    modelo(Mp)$w
+  }
+  evA <- function(U) t(apply(U, 1, f_A))
+  rA <- sobol_R(evA, nrow(pares), N_sobol, 1)
+  conf("Sobol (julgamentos): índices totais S_T", SA$STagg, rA$ST, pmax(0.03, 2 * vec(SA$STaggCI)))
+  conf("Sobol (julgamentos): índices de primeira ordem S", SA$Sagg, rA$S, pmax(0.03, 2 * vec(SA$SaggCI)))
+}
+SB <- J$sobol$B
+if (!is.null(SB) && !is.na(arq_fuzzy) && file.exists(arq_fuzzy)) {
+  cat("\\n4. Sobol espacial: pesos → índice nos pontos\\n")
+  fz <- read.csv(arq_fuzzy, sep = sep_csv, dec = dec_csv, check.names = FALSE)
+  Z <- as.matrix(fz[vec(SB$linhas), unlist(SB$colunas)])
+  conf("Número de pontos usados", SB$nPontos, nrow(Z), 0)
+  lo <- vec(SB$lo); hi <- vec(SB$hi)
+  evB <- function(U) { W <- sweep(sweep(U, 2, hi - lo, "*"), 2, lo, "+"); W <- W / rowSums(W); W %*% t(Z) }
+  rB <- sobol_R(evB, ncol(Z), N_sobol, 2)
+  conf("Sobol (pesos): índices totais S_T", SB$STagg, rB$ST, pmax(0.03, 2 * vec(SB$STaggCI)))
+  conf("Sobol (pesos): índices de primeira ordem S", SB$Sagg, rB$S, pmax(0.03, 2 * vec(SB$SaggCI)))
+}
+
+# ---------------------------------------------------------------- resumo
+cat("\\nResumo\\n")
+res <- data.frame(item = itens, max_diferenca = signif(difs, 3), tolerancia = signif(tols, 3),
+                  resultado = ifelse(is.na(oks), "não comparável", ifelse(oks, "aprovado", "FALHOU")))
+print(res, row.names = FALSE, right = FALSE)
+cat(sprintf("\\n%d de %d itens aprovados.\\n", sum(oks, na.rm = TRUE), length(oks)))
+print(sessionInfo())
+sink()
+`;
+function expRverif(){ return R_VERIF.replace('@@VERSION@@', VERSION).replace('@@PROJETO@@', P.nome).replace('@@DATA@@', today()); }
 const EXPS = {
+  rverif:{f:expRverif, note:'Conferência independente em R de todo o projeto: rode uma vez no RStudio com o JSON de auditoria e os CSVs na mesma pasta. A saída (conferencia_R.txt) vai para o apêndice.', file:'conferencia_completa.R.txt'},
+  sobolpts:{f:sobolPointsCSV, note:'Resultado do Sobol espacial por ponto: junte à camada de pontos no QGIS (pelo ID) e mapeie o desvio-padrão do índice e o fator dominante.', file:'sobol_por_ponto.csv'},
   rsel:{f:expR, note:'Script em R base que reproduz a seleção de variáveis com os mesmos limiares. Rode no RStudio para conferir os números do app.', file:'selecao_variaveis.R.txt'},
   metpt:{f:() => metText('pt'), note:'Texto pronto para o capítulo de métodos. Revise os nomes das variáveis e ajuste ao estilo do programa.', file:'metodologia_ahp.txt'},
   meten:{f:() => metText('en'), note:'English methods paragraph for the article.', file:'methods_ahp.txt'},
@@ -1558,6 +2141,8 @@ function vExportar(){
   $$('#exp-tabs .tab').forEach(b => b.setAttribute('aria-selected', b.dataset.t === P.exp));
   $('#csv-opts').hidden = P.exp !== 'csv'; $('#sel-csv').value = P.csvFmt;
   $('#out').value = EXPS[P.exp].f(finalResult()); $('#out-note').textContent = EXPS[P.exp].note;
+  const stale = [P.sel, P.mc.res, P.sobol && P.sobol.A, P.sobol && P.sobol.B, P.val].filter(r => r && r.versao !== VERSION).length;
+  $('#out-note').textContent += stale ? ` Atenção: ${stale} resultado(s) deste projeto vieram de versão anterior; veja Versões.` : '';
   renderFigs();
 }
 $('#exp-tabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if(!b) return; P.exp = b.dataset.t; markDirty(); vExportar(); });
@@ -1571,7 +2156,7 @@ async function offerFile(name, data){
 
 /* ================= figuras (SVG, estilo de revista) ================= */
 const FF = 'Arial, Helvetica, sans-serif';
-function svgWrap(w, h, inner){ return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" font-family="${FF}"><rect width="${w}" height="${h}" fill="#FFFFFF"/>${inner}</svg>`; }
+function svgWrap(w, h, inner){ return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" font-family="${FF}"><desc>Gerado por ${stampTxt()} em ${today()}</desc><rect width="${w}" height="${h}" fill="#FFFFFF"/>${inner}</svg>`; }
 const xmlEsc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function ticks(max, n){ const raw = max/n, p = 10**Math.floor(Math.log10(raw)), st = [1,2,2.5,5,10].map(x => x*p).find(x => x >= raw) || raw; const out = []; for(let v=0; v <= max + 1e-9; v += st) out.push(+v.toFixed(6)); return out; }
 function figWeights(w, lab, mc){
@@ -1659,6 +2244,8 @@ function renderFigs(){
   FIGS = [];
   if(P.sel) FIGS.push({id:'spearman', t:'Figura · Correlação de Spearman entre as variáveis candidatas', svg:figCorr(P.sel)}, {id:'vif', t:'Figura · VIF antes e depois da seleção', svg:figVIF(P.sel)});
   FIGS.push({id:'pesos', t:'Figura · Pesos dos critérios' + (P.mc.res ? ' com IC 95%' : ''), svg:figWeights(F.w, lab, P.mc.res)}, {id:'oat', t:'Figura · Sensibilidade OAT (' + lab[P.oatM] + ')', svg:figOAT(F.w, P.oatM, lab)});
+  if(P.sobol && P.sobol.A){ const A = P.sobol.A; FIGS.push({id:'sobol_julgamentos', t:'Figura · Índices de Sobol dos julgamentos sobre os pesos', svg:figSobol(A.pares.map(([i,j]) => `${A.rotulos[i]} × ${A.rotulos[j]}`), A.Sagg, A.STagg, A.SaggCI, A.STaggCI, 15, 'Índice de Sobol (média ponderada sobre os pesos)')}); }
+  if(P.sobol && P.sobol.B){ const B = P.sobol.B; FIGS.push({id:'sobol_espacial', t:'Figura · Índices de Sobol dos pesos sobre o índice de suscetibilidade', svg:figSobol(B.rotulos, B.Sagg, B.STagg, B.SaggCI, B.STaggCI, 15, 'Índice de Sobol (média ponderada sobre os pontos)')}); }
   if(VAL.lastR) FIGS.push({id:'roc', t:'Figura · Curva ROC', svg:figROC(VAL.lastR)});
   $('#figs').innerHTML = FIGS.map((x,k) => `<div style="display:flex;flex-direction:column;gap:8px"><div class="row between"><h3>${esc(x.t)}</h3><div class="row">${ACC.dl ? `<button class="btn sm" type="button" data-fig="${k}" data-fmt="svg">Baixar SVG</button><button class="btn sm primary" type="button" data-fig="${k}" data-fmt="png">Baixar PNG 300 dpi</button>` : '<span class="note">Download indisponível nesta visualização</span>'}</div></div><div class="figure">${x.svg}</div></div>`).join('') + (VAL.lastR ? '' : '<p class="note">A curva ROC aparece aqui depois de calcular a validação nesta sessão.</p>');
 }
@@ -1699,6 +2286,15 @@ function runTests(){
   { const a = [1,2,3,4,5,6,7,8], cols = [a, a.map(v => v*2 + (v % 2)), a.map(v => (v*7) % 5), a.map(v => (v*3) % 4)], k = cols.length, rk = cols.map(ranks);
     const rho = cols.map((_,i) => cols.map((_,j) => i === j ? 1 : pearson(rk[i], rk[j]))), res = selectVars(cols, rho, .7, 5, [false,false,false,false]), res2 = selectVars(cols, rho, .7, 5, [true,false,false,false]);
     rows.push({nome:'Seleção iterativa remove o redundante e respeita “manter”', det:`sem forçar: mantém ${res.keep.map(i => 'V' + (i+1)).join(',')} · forçando V1: mantém ${res2.keep.map(i => 'V' + (i+1)).join(',')}`, pass:res.keep.length === 3 && !(res.keep.includes(0) && res.keep.includes(1)) && res2.keep.includes(0) && !res2.keep.includes(1)}); }
+  { const ish = (u, o) => { const x0 = -Math.PI + 2*Math.PI*u[0], x1 = -Math.PI + 2*Math.PI*u[1], x2 = -Math.PI + 2*Math.PI*u[2]; o[0] = Math.sin(x0) + 7*Math.sin(x1)**2 + 0.1*x2**4*Math.sin(x0); };
+    const r = sobolSummary(sobolRunSync({k:3, q:1, N:8192, seed:1, evalFn:ish}), true), tS = [.3139,.4424,0], tT = [.5576,.4424,.2437];
+    rows.push({nome:'Sobol: função de Ishigami (valores analíticos)', det:`S ${r.S[0].map(v => f(v,3)).join(' ')} · S_T ${r.ST[0].map(v => f(v,3)).join(' ')}`, pass:r.S[0].every((v,i) => Math.abs(v - tS[i]) <= Math.max(.03, 2*r.SCI[0][i])) && r.ST[0].every((v,i) => Math.abs(v - tT[i]) <= Math.max(.03, 2*r.STCI[0][i]))}); }
+  { const c = [3,2,1,.5], tot = sum(c.map(v => v*v)), lin = (u, o) => { o[0] = c[0]*u[0] + c[1]*u[1] + c[2]*u[2] + c[3]*u[3]; }, r = sobolSummary(sobolRunSync({k:4, q:1, N:8192, seed:3, evalFn:lin}), true);
+    rows.push({nome:'Sobol: modelo aditivo (S = S_T = c²/Σc²)', det:`S_T ${r.ST[0].map(v => f(v,3)).join(' ')} · esperado ${c.map(v => f(v*v/tot,3)).join(' ')}`, pass:r.ST[0].every((v,i) => Math.abs(v - c[i]*c[i]/tot) <= .02) && r.S[0].every((v,i) => Math.abs(v - c[i]*c[i]/tot) <= Math.max(.03, 2*r.SCI[0][i]))}); }
+  { const a = [.2,.5,.9,2,3.3,7,8.5], ok2 = a.every(v => Math.abs(scaleVal(scalePos(v)) - v) < 1e-12) && scalePos(1) === 8 && scalePos(9) === 16 && scalePos(1/9) === 0;
+    rows.push({nome:'Escala contínua de Saaty usada no Sobol (ida e volta)', det:`posição de 1 = ${scalePos(1)}, de 9 = ${scalePos(9)}, de 1/9 = ${scalePos(1/9)}`, pass:ok2}); }
+  { const keep = P; const c = JSON.parse(JSON.stringify(P)); c.sel = {versao:VERSION, n:5, labels:['a','b'], keep:[0]}; c.sobol = {A:{versao:VERSION, Sagg:[.1]}}; const r = projectFromJSON(buildJSON(c)); P = keep;
+    rows.push({nome:'JSON completo preserva seleção de variáveis e Sobol', det:`seleção ${r.sel ? 'sim' : 'não'} · Sobol ${r.sobol && r.sobol.A ? 'sim' : 'não'}`, pass:!!(r.sel && r.sel.n === 5 && r.sobol && r.sobol.A && r.sobol.A.Sagg[0] === .1)}); }
   const np = rows.filter(r => r.pass).length; TESTS_OK = np === rows.length;
   $('#tests-sum').innerHTML = TESTS_OK ? `<span class="pill ok">${np} de ${rows.length} testes aprovados</span>` : `<span class="pill crit">${rows.length - np} teste(s) falharam</span>`;
   $('#tests').innerHTML = `<table class="m"><thead><tr><th class="rl">Teste</th><th class="rl">Obtido</th><th>Resultado</th></tr></thead><tbody>${rows.map(r => `<tr><td class="rl">${r.nome}</td><td class="rl" style="font-family:var(--f-mono);font-size:.76rem">${r.det}</td><td class="${r.pass ? 'ok-t' : 'crit-t'}">${r.pass ? 'aprovado' : 'falhou'}</td></tr>`).join('')}</tbody></table>`;
@@ -1712,8 +2308,10 @@ function toast(msg){ let el = $('.toast'); if(!el){ el = document.createElement(
 
 /* ================= início ================= */
 loadLocal();
+$('#foot-ver').innerHTML = `AHP Auditor ${VERSION} · <a href="${APP_REPO}" target="_blank" rel="noopener">código-fonte</a> · <a href="#versoes">versões e citação</a>.`;
 window.addEventListener('hashchange', () => { go(); banner(); });
 go(); runTests(); initAccount();
 </script>
+
 
 </body></html>

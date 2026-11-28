@@ -1,12 +1,32 @@
 cff-version: 1.2.0
-message: "Se usar esta calculadora em trabalhos acadêmicos, cite assim."
+message: "Se usar esta calculadora em trabalhos acadêmicos, cite a versão usada."
 title: "AHP Auditor: calculadora AHP auditável para análise multicritério em SIG"
+abstract: >-
+  Aplicativo web de código aberto que executa e documenta o fluxo completo de uma
+  análise multicritério com o Processo Analítico Hierárquico (AHP): seleção de
+  variáveis por correlação de Spearman e VIF, julgamentos pareados, pesos por
+  autovetor principal, consistência (CR e GCI), agregação de especialistas
+  (AIJ/AIP), Monte Carlo, sensibilidade local (OAT) e global de Sobol, validação
+  ROC/AUC e exportação para QGIS, ArcGIS e Google Earth Engine.
 authors:
   - family-names: "Jean Mary"
     given-names: "Renesky"
 type: software
 license: MIT
-version: "1.0.0"
-date-released: "2026-11-16"
+version: "2.2.0"
+date-released: "2026-11-27"
 repository-code: "https://github.com/renesky26-coder/ahp-auditor"
-keywords: [AHP, Saaty, multicriteria, GIS, consistency ratio, VIF, Spearman, Monte Carlo, sensitivity]
+url: "https://renesky26-coder.github.io/ahp-auditor/"
+# Depois que o Zenodo registrar a versão, acrescente aqui:
+# doi: "10.5281/zenodo.XXXXXXX"
+keywords:
+  - AHP
+  - Saaty
+  - multicriteria decision analysis
+  - GIS
+  - consistency ratio
+  - VIF
+  - Spearman
+  - Monte Carlo
+  - Sobol sensitivity analysis
+  - flood susceptibility

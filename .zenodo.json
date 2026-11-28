@@ -1,0 +1,16 @@
+{
+  "title": "AHP Auditor: calculadora AHP auditável para análise multicritério em SIG",
+  "upload_type": "software",
+  "version": "2.2.0",
+  "publication_date": "2026-11-27",
+  "creators": [
+    { "name": "Jean Mary, Renesky" }
+  ],
+  "description": "Aplicativo web de código aberto que executa e documenta o fluxo completo de uma análise multicritério com o Processo Analítico Hierárquico (AHP): seleção de variáveis (Spearman e VIF, procedimento de Naimi et al., 2014), julgamentos pareados na escala de Saaty, pesos por autovetor principal, consistência (CR e GCI), agregação de especialistas (AIJ/AIP), Monte Carlo, sensibilidade local (OAT) e global de Sobol (estimadores de Saltelli et al., 2010 e Jansen, 1999), validação ROC/AUC e exportação para QGIS, ArcGIS e Google Earth Engine. Os cálculos foram conferidos com casos de referência e com implementações independentes em Python (SciPy, statsmodels, SALib) e R.",
+  "license": "MIT",
+  "keywords": ["AHP", "Saaty", "multicriteria decision analysis", "GIS", "consistency ratio", "VIF", "Spearman", "Monte Carlo", "Sobol sensitivity analysis", "flood susceptibility"],
+  "language": "por",
+  "related_identifiers": [
+    { "identifier": "https://github.com/renesky26-coder/ahp-auditor", "relation": "isSupplementTo", "scheme": "url" }
+  ]
+}
