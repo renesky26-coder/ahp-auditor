@@ -40,7 +40,8 @@ Os resultados do app foram conferidos com implementações independentes:
 
 - **Testes internos:** 17 casos com resultado conhecido, incluindo a função de Ishigami para os índices de Sobol, rodam a cada abertura (etapa *Testes*).
 - **Python** (`tests/conferencia.py`): NumPy, SciPy, statsmodels e SALib recalculam tudo a partir do JSON de auditoria. No projeto de exemplo, 19 de 19 itens foram aprovados, e os grupos AIJ e AIP também conferem. Nos estimadores de Sobol, app e SALib diferem em menos de 10⁻¹⁴ com as mesmas amostras.
-- **R** (`tests/conferencia.R`, também exportado pelo app já com os dados do projeto): R base + `jsonlite`, com comparação opcional ao pacote `usdm`.
+- **R no RStudio** (`tests/Teste_RStudio.R`): no R 4.5.1, **17 de 17 itens aprovados**. As diferenças nos cálculos determinísticos vão de 10⁻¹⁴ a 10⁻¹¹, e o Sobol fica dentro do erro de Monte Carlo ([tabela e print](docs/metodos.md#resultado-da-conferência-no-rstudio-r-451-27112026)).
+- **R com os seus dados** (`tests/conferencia.R`, também exportado pelo app já com os dados do projeto): R base + `jsonlite`, com comparação opcional ao pacote `usdm`.
 
 Uso: exporte o **JSON de auditoria** e os CSVs de pontos e rode
 

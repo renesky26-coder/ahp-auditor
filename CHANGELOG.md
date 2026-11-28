@@ -10,7 +10,8 @@ O número da versão segue o padrão MAIOR.MENOR.CORREÇÃO. Cada resultado salv
 - Estimadores de Saltelli et al. (2010) e Jansen (1999), saída centrada, IC 95% por médias de lotes e verificação de convergência (N/2 → N). Conferidos com o SALib (diferença < 10⁻¹⁴) e com a função de Ishigami.
 - Versão do app carimbada em todas as exportações e em cada resultado salvo, com aviso quando um resultado foi calculado em versão anterior. Nova tela "Versões" com a referência ABNT do software.
 - JSON de auditoria completo: inclui a seleção de variáveis, os resultados de Sobol e o estado inteiro do projeto, reimportável sem perdas.
-- Script de conferência completa em R (`tests/conferencia.R`) e equivalente em Python (`tests/conferencia.py`).
+- Script de conferência completa em R (`tests/conferencia.R`) e equivalente em Python (`tests/conferencia.py`), com tolerância relativa para o VIF.
+- Conferência no RStudio (R 4.5.1): 17 de 17 itens aprovados (`tests/Teste_RStudio.R`).
 - O texto de metodologia passa a descrever a análise de Sobol e a citar o software e a versão.
 - Correções: datas no fuso local; etapas inativas ocultas também fora do Claude.
 

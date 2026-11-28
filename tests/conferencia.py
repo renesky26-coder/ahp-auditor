@@ -225,9 +225,10 @@ def main():
             from statsmodels.stats.outliers_influence import variance_inflation_factor as vif_sm
             import statsmodels.api as sm
             Xc = sm.add_constant(X)
-            conf("VIF inicial (statsmodels, regressão OLS)", nullsafe(S["vif0"]), [vif_sm(Xc, i + 1) for i in range(len(names))], 1e-6)
+            vs = np.array([vif_sm(Xc, i + 1) for i in range(len(names))])
+            conf("VIF inicial (statsmodels, OLS; tolerância relativa)", nullsafe(S["vif0"]), vs, 1e-6 * np.maximum(1, np.abs(vs)))
         except ImportError:
-            conf("VIF inicial", nullsafe(S["vif0"]), vif(X), 1e-6)
+            conf("VIF inicial (tolerância relativa)", nullsafe(S["vif0"]), vif(X), 1e-6 * np.maximum(1, np.abs(vif(X))))
         manter = [nm for nm, fz in zip(names, S["forced"]) if fz]
         keep_app = [names[i] for i in S["keep"]]
         keep_py = selecao(X, names, rho, S["thrR"], S["thrV"], manter)

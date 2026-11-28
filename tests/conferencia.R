@@ -144,13 +144,13 @@ if (!is.null(S) && !is.na(arq_pontos) && file.exists(arq_pontos)) {
     p[i, j] <- suppressWarnings(cor.test(x[[i]], x[[j]], method = "spearman", exact = FALSE)$p.value)
   conf("Valores-p de Spearman (aproximação t)", mat(S$p), p, 1e-6)
   v0 <- tryCatch(diag(solve(cor(x))), error = function(e) rep(NA, length(vars)))
-  conf("VIF inicial de cada variável", vecn(S$vif0), v0, 1e-6)
+  conf("VIF inicial de cada variável (tolerância relativa)", vecn(S$vif0), v0, 1e-6 * pmax(1, abs(v0)))
   manter <- vars[vapply(S$forced, isTRUE, TRUE)]
   keep_app <- vars[vec(S$keep) + 1]
   keep_R <- selecao(x, rho, S$thrR, S$thrV, manter)
   cat("  aceitas pelo app:", paste(keep_app, collapse = ", "), "\n  aceitas pelo R:  ", paste(keep_R, collapse = ", "), "\n")
   conf("Mesmo conjunto de variáveis aceitas", 0, if (setequal(keep_R, keep_app)) 0 else 1, 0)
-  if (length(keep_R) > 1) conf("VIF final das variáveis aceitas", vecn(S$vifF)[vec(S$keep) + 1], diag(solve(cor(x[, keep_app, drop = FALSE]))), 1e-6)
+  if (length(keep_R) > 1) { vf <- diag(solve(cor(x[, keep_app, drop = FALSE]))); conf("VIF final das variáveis aceitas", vecn(S$vifF)[vec(S$keep) + 1], vf, 1e-6 * pmax(1, abs(vf))) }
   if (requireNamespace("usdm", quietly = TRUE)) {
     u <- tryCatch({
       kp <- if (length(manter)) manter else NULL

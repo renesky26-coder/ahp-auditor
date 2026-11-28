@@ -58,7 +58,32 @@ Este documento descreve cada algoritmo do app, com a fórmula usada e a referên
 | Testes internos (17) | Rodam ao abrir o app: casos de AHP com resultado conhecido, matriz identidade, matriz consistente, AIJ, transitividade, Monte Carlo reprodutível, ROC, Spearman e VIF de referência, Ishigami e modelo aditivo para Sobol, JSON | 17/17 aprovados |
 | Python (`tests/conferencia.py`) | NumPy, SciPy, statsmodels e SALib sobre o JSON exportado | 19/19 itens aprovados no projeto de exemplo; grupos AIJ e AIP também conferidos |
 | Estimadores de Sobol | Mesmas amostras analisadas pelo app e pelo SALib | Diferença máxima < 10⁻¹⁴ |
-| R (`tests/conferencia.R`) | R base + jsonlite (+ usdm, opcional) | Rodar no RStudio e anexar `conferencia_R.txt` |
+| R no RStudio (`tests/Teste_RStudio.R`) | R 4.5.1 base, dados de teste gerados por fórmulas determinísticas idênticas às do app, 27/11/2026 | **17/17 aprovados**: diferenças de 10⁻¹⁴ a 10⁻¹¹ nos cálculos determinísticos; Sobol dentro do erro de Monte Carlo |
+| R (`tests/conferencia.R`) | R base + jsonlite (+ usdm, opcional), sobre o JSON de um projeto real | Rodar com os dados da pesquisa e anexar `conferencia_R.txt` |
+
+### Resultado da conferência no RStudio (R 4.5.1, 27/11/2026)
+
+| Item | Maior diferença app × R | Tolerância |
+|---|---|---|
+| Pesos pelo autovetor principal | 4,23 × 10⁻¹³ | 10⁻⁶ |
+| Pesos pela média geométrica | 2,17 × 10⁻¹³ | 10⁻⁶ |
+| Pesos pela média aritmética | 3,85 × 10⁻¹³ | 10⁻⁶ |
+| λmax | 1,75 × 10⁻¹² | 10⁻⁶ |
+| CI | 3,79 × 10⁻¹⁴ | 10⁻⁶ |
+| CR | 1,62 × 10⁻¹⁴ | 10⁻⁶ |
+| GCI | 2,65 × 10⁻¹⁴ | 10⁻⁶ |
+| Pesos das classes | 3,31 × 10⁻¹³ | 10⁻⁶ |
+| Correlação de Spearman (21 pares) | 4,95 × 10⁻¹³ | 10⁻⁹ |
+| Valores-p de Spearman | 4,41 × 10⁻¹³ | 10⁻⁹ |
+| VIF inicial | 3,86 × 10⁻¹¹ | relativa, 10⁻⁶ |
+| Variáveis aceitas | idênticas (Declividade, Dist_drenagem, Precipitacao, NDVI) | — |
+| VIF final | 4,87 × 10⁻¹² | relativa, 10⁻⁶ |
+| Sobol julgamentos → pesos (S_T / S) | 0,037 / 0,014 | 0,061 / 0,080 |
+| Sobol pesos → índice (S_T / S) | 0,019 / 0,016 | 0,048 / 0,068 |
+
+Os índices de Sobol usam amostras aleatórias diferentes no app e no R, então a comparação é feita dentro do erro de Monte Carlo (o maior entre 0,03 e duas vezes o IC 95% do app).
+
+![Saída da conferência no RStudio](prints/conferencia-rstudio.jpg)
 
 ## Referências
 
