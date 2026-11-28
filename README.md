@@ -1,5 +1,7 @@
 # AHP Auditor — calculadora AHP auditável para análise multicritério em SIG
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24616085.svg)](https://doi.org/10.5281/zenodo.24616085)
+
 Calculadora do **Processo Analítico Hierárquico** (AHP, Saaty) feita para dissertações e artigos: mostra cada etapa do cálculo, confere a consistência dos julgamentos, testa a robustez dos pesos e exporta tudo pronto para QGIS, ArcGIS e Google Earth Engine. O fluxo vai da **seleção de variáveis** (Spearman e VIF) até os **pesos finais** e a **validação** do mapa.
 
 Autor: **Renesky Jean Mary** · Versão atual: **2.2.0** ([histórico](CHANGELOG.md)) · [Métodos e fórmulas](docs/metodos.md)
@@ -55,9 +57,16 @@ ou abra `tests/conferencia.R` no RStudio. A saída vai para o apêndice ou o mat
 
 Cite a versão usada nos resultados (cada exportação traz o número dela):
 
-> JEAN MARY, Renesky. **AHP Auditor**: calculadora AHP auditável para análise multicritério em SIG. Versão 2.2.0. [S. l.]: GitHub, 2026. Software. Disponível em: https://github.com/renesky26-coder/ahp-auditor.
+> JEAN MARY, Renesky. **AHP Auditor**: calculadora AHP auditável para análise multicritério em SIG. Versão 2.2.0. [S. l.]: Zenodo, 2026. Software. DOI: 10.5281/zenodo.24616086. Disponível em: https://doi.org/10.5281/zenodo.24616086.
 
-Cada versão publicada como *release* recebe um DOI no Zenodo, que deve ser acrescentado à referência.
+Cada versão publicada como *release* recebe um DOI próprio no Zenodo:
+
+| Versão | DOI |
+|---|---|
+| 2.2.0 | [10.5281/zenodo.24616086](https://doi.org/10.5281/zenodo.24616086) |
+| Todas as versões (conceitual) | [10.5281/zenodo.24616085](https://doi.org/10.5281/zenodo.24616085) |
+
+Na dissertação ou no artigo, use o DOI da versão que gerou os resultados; o conceitual serve para citar o software de forma geral.
 
 ## Referências principais
 

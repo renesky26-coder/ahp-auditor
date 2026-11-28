@@ -471,7 +471,7 @@ footer{font-size:.78rem;color:var(--muted);max-width:90ch}
 const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => [...(r || document).querySelectorAll(s)];
 const VERSION = '2.2.0', TOL = 1e-12, MAXIT = 1000;
-const APP_REPO = 'https://github.com/renesky26-coder/ahp-auditor', APP_DOI = '';
+const APP_REPO = 'https://github.com/renesky26-coder/ahp-auditor', APP_DOI = '10.5281/zenodo.24616086';
 const CHANGELOG = [
   {v:'2.2.0', d:'2026-11-27', itens:['Análise de sensibilidade global de Sobol em dois modos: julgamentos → pesos e pesos → índice nos pontos (espacialmente explícita), com IC 95% e verificação de convergência', 'Estimadores conferidos com o SALib (diferença < 10⁻¹⁴) e com a função de Ishigami', 'Versão do app carimbada em todas as exportações e em cada resultado salvo; aviso quando um resultado foi calculado em versão anterior', 'JSON de auditoria completo: seleção de variáveis, Sobol e o estado inteiro do projeto, reimportável sem perdas', 'Script de conferência completa em R (AHP, CR, GCI, classes, Spearman, VIF, seleção e Sobol)', 'Texto de metodologia cita o software e a versão']},
   {v:'2.1.0', d:'2026-11-12', itens:['Seleção de variáveis: Spearman com valores-p, VIF e seleção iterativa de Naimi et al. (2014)', 'Mapa de calor de Spearman, gráfico de VIF e script R de reprodução', 'Opção de escala “Fuzzy 0–1 / já na direção certa”', 'Publicada no GitHub em 16/11/2026 (o CITATION.cff da época dizia 1.0.0)']},
@@ -479,7 +479,7 @@ const CHANGELOG = [
   {v:'1.1.0', d:'2026-11-11', itens:['Matriz pareada de entrada (1/9 a 9) e explicação de custo e benefício']},
   {v:'1.0.0', d:'2026-11-11', itens:['Sete painéis de auditoria, AIJ/AIP, OAT, exportações QGIS/GEE/CSV/LaTeX/JSON e testes de referência']}
 ];
-function citeABNT(){ const hoje = new Date(), mes = ['jan.','fev.','mar.','abr.','maio','jun.','jul.','ago.','set.','out.','nov.','dez.'][hoje.getMonth()]; return `JEAN MARY, Renesky. AHP Auditor: calculadora AHP auditável para análise multicritério em SIG. Versão ${VERSION}. [S. l.]: GitHub, 2026. Software.${APP_DOI ? ' DOI: ' + APP_DOI + '.' : ''} Disponível em: ${APP_REPO}. Acesso em: ${hoje.getDate()} ${mes} ${hoje.getFullYear()}.`; }
+function citeABNT(){ const hoje = new Date(), mes = ['jan.','fev.','mar.','abr.','maio','jun.','jul.','ago.','set.','out.','nov.','dez.'][hoje.getMonth()]; return `JEAN MARY, Renesky. AHP Auditor: calculadora AHP auditável para análise multicritério em SIG. Versão ${VERSION}. [S. l.]: ${APP_DOI ? 'Zenodo' : 'GitHub'}, 2026. Software.${APP_DOI ? ' DOI: ' + APP_DOI + '.' : ''} Disponível em: ${APP_DOI ? 'https://doi.org/' + APP_DOI : APP_REPO}. Acesso em: ${hoje.getDate()} ${mes} ${hoje.getFullYear()}.`; }
 const stampTxt = () => `AHP Auditor ${VERSION}${APP_DOI ? ' (DOI ' + APP_DOI + ')' : ''} · ${APP_REPO}`;
 const SCALE = [1/9,1/8,1/7,1/6,1/5,1/4,1/3,1/2,1,2,3,4,5,6,7,8,9];
 const OPTS = [9,8,7,6,5,4,3,2,1,1/2,1/3,1/4,1/5,1/6,1/7,1/8,1/9];

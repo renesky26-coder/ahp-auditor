@@ -17,8 +17,14 @@ version: "2.2.0"
 date-released: "2026-11-27"
 repository-code: "https://github.com/renesky26-coder/ahp-auditor"
 url: "https://renesky26-coder.github.io/ahp-auditor/"
-# Depois que o Zenodo registrar a versão, acrescente aqui:
-# doi: "10.5281/zenodo.XXXXXXX"
+doi: "10.5281/zenodo.24616086"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.24616086"
+    description: "DOI da versão 2.2.0"
+  - type: doi
+    value: "10.5281/zenodo.24616085"
+    description: "DOI conceitual (todas as versões; aponta sempre para a mais recente)"
 keywords:
   - AHP
   - Saaty
