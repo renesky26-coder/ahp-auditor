@@ -8,6 +8,8 @@ Autor: **Renesky Jean Mary** · Versão atual: **2.2.0** ([histórico](CHANGELOG
 
 **▶ Usar online:** https://renesky26-coder.github.io/ahp-auditor/ (ou baixe o `index.html` e abra no navegador). Os cálculos acontecem no próprio navegador, e os projetos ficam salvos nele.
 
+**Instalar como aplicativo:** abra o endereço acima no Chrome ou no Edge e clique no ícone de instalar na barra de endereço (ou menu ⋮ → *Transmitir, salvar e compartilhar* → *Instalar*). O AHP Auditor abre em janela própria, ganha ícone no menu Iniciar e funciona offline depois da primeira abertura.
+
 ![Julgamentos pareados](docs/prints/ahp-1-julgamentos-pareados.jpg)
 
 ## Etapas

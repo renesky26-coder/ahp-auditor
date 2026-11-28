@@ -1,0 +1,20 @@
+{
+  "name": "AHP Auditor",
+  "short_name": "AHP Auditor",
+  "description": "Calculadora AHP auditável para análise multicritério em SIG: seleção de variáveis, julgamentos pareados, consistência, Monte Carlo, Sobol e validação.",
+  "id": "/ahp-auditor/",
+  "start_url": "/ahp-auditor/",
+  "scope": "/ahp-auditor/",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
+  "background_color": "#EBEFF0",
+  "theme_color": "#14212A",
+  "lang": "pt-BR",
+  "categories": ["education", "productivity", "utilities"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

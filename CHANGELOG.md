@@ -14,6 +14,7 @@ O número da versão segue o padrão MAIOR.MENOR.CORREÇÃO. Cada resultado salv
 - Conferência no RStudio (R 4.5.1): 17 de 17 itens aprovados (`tests/Teste_RStudio.R`).
 - O texto de metodologia passa a descrever a análise de Sobol e a citar o software e a versão.
 - Correções: datas no fuso local; etapas inativas ocultas também fora do Claude.
+- Instalável como aplicativo (PWA): janela própria, ícone e funcionamento offline na versão do GitHub Pages.
 - Registrada no Zenodo: DOI [10.5281/zenodo.24616086](https://doi.org/10.5281/zenodo.24616086). A referência ABNT do app passa a trazer o DOI.
 
 ## 2.1.0 — 2026-11-12
