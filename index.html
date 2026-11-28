@@ -2314,5 +2314,6 @@ go(); runTests(); initAccount();
 </script>
 
 
+<script>(function(){let ev=null;const st=document.querySelector('.status');if(!st)return;const b=document.createElement('button');b.type='button';b.className='btn sm primary';b.textContent='Instalar app';b.hidden=true;b.title='Instalar o AHP Auditor como aplicativo neste computador';st.prepend(b);addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;b.hidden=false;});b.addEventListener('click',async()=>{if(!ev)return;ev.prompt();try{await ev.userChoice;}catch(e){}ev=null;b.hidden=true;});addEventListener('appinstalled',()=>{b.hidden=true;});})();</script>
 <script>if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostname==="localhost")){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}</script>
 </body></html>
